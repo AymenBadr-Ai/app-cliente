@@ -1,0 +1,307 @@
+/* ============================================================
+   Mansoury Jewelry — Instagram profile mockup (iOS/mobile)
+   Visual match to the official profile page
+   ============================================================ */
+
+:root {
+  --bg: #000000;
+  --bg-elevated: #111111;
+  --topbar-bg: #000000;
+  --text: #F5F5F5;
+  --text-secondary: #A8AFB8;
+  --text-tertiary: #6E7580;
+  --link: #8FA8F9;
+  --btn-bg: #212429;
+  --btn-text: #F5F5F5;
+  --star: #FFC84A;
+  --ring: #2A2F36;
+  --border: #262B33;
+  --topbar-h: 48px;
+  --statusbar-h: 30px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+body {
+  display: flex; justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--text);
+}
+
+.phone {
+  position: fixed; inset: 0;
+  max-width: 430px; margin: 0 auto;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* ---------- Status bar ---------- */
+.statusbar {
+  flex: 0 0 auto;
+  height: var(--statusbar-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px 0 12px;
+  color: var(--text);
+  z-index: 5;
+}
+.status-left { display: flex; align-items: center; gap: 7px; }
+.status-icon { width: 20px; height: 16px; }
+.status-time {
+  font-size: 13px; font-weight: 600; letter-spacing: 0.2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  flex: 0 0 auto;
+  height: var(--topbar-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 6px;
+  background: var(--topbar-bg);
+  position: relative; z-index: 5;
+}
+.back-btn {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  background: transparent; border: 0; padding: 0; cursor: pointer;
+  color: var(--text);
+  transform: rotate(270deg);
+}
+.topbar-title {
+  flex: none; text-align: left;
+  margin: 0; padding-left: 6px;
+  font-size: 17px; font-weight: 700; letter-spacing: -0.2px;
+  color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.topbar-spacer { flex: 1; }
+.topbar-right { display: flex; align-items: center; gap: 2px; min-width: 76px; justify-content: flex-end; flex-shrink: 0; }
+.topbar-icon-btn {
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  background: transparent; border: 0; padding: 0; cursor: pointer;
+  color: var(--text); border-radius: 50%;
+}
+.topbar-icon-btn:hover { background: rgba(255,255,255,0.08); }
+
+/* ---------- Scrollable content ---------- */
+.scroll {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  position: relative;
+  scrollbar-width: none;
+}
+.scroll::-webkit-scrollbar { display: none; }
+
+
+/* ---------- Profile header ---------- */
+.profile-header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 16px 12px;
+  position: relative;
+}
+.avatar {
+  width: 84px; height: 84px;
+  border-radius: 50%; object-fit: cover;
+  border: 2px solid rgba(255,255,255,0.12);
+  flex-shrink: 0;
+}
+
+/* ---------- Stats ---------- */
+.display-name {
+  margin: 0 0 10px; font-size: 15px; font-weight: 700; line-height: 1.3;
+  color: var(--text); text-align: center;
+}
+.profile-side {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center;
+}
+.stats-row {
+  flex: 1; min-width: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  text-align: center; gap: 2px;
+}
+.stat { display: flex; flex-direction: column; gap: 1px; align-items: center; }
+.stat strong { font-size: 17px; font-weight: 700; color: var(--text); }
+.stat span { font-size: 11px; color: var(--text-secondary); }
+
+/* ---------- Bio ---------- */
+.bio-block { padding: 2px 20px 14px; position: relative; }
+.bio-category {
+  margin: 0 0 4px; font-size: 12px; color: var(--text-secondary);
+}
+.bio-text { font-size: 13px; line-height: 1.45; color: var(--text); max-height: 118px; overflow: hidden; text-align: left; }
+.bio-text p { margin: 0 0 2px; }
+.bio-text .bio-collapsed { display: none; }
+.bio-block.expanded .bio-text { max-height: 400px; }
+.bio-block.expanded .bio-text .bio-collapsed { display: block; }
+.more-btn {
+  margin: 2px 0 0; padding: 0; background: none; border: 0; cursor: pointer;
+  color: var(--text-secondary); font-size: 12px; font-weight: 600;
+}
+.bio-location { margin: 6px 0 0; font-size: 12px; }
+.bio-location a { color: var(--link); text-decoration: none; }
+.see-translation { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: var(--text); }
+.bio-link { display: flex; align-items: center; gap: 7px; margin: 8px 0 0; }
+.bio-link svg { color: var(--text-tertiary); flex-shrink: 0; }
+.bio-link a { color: var(--link); text-decoration: none; font-size: 12px; }
+
+/* ---------- Followed by ---------- */
+.followed-row {
+  display: flex; align-items: center; gap: 9px;
+  margin: 12px 0 0;
+}
+.followed-avatars { display: flex; position: relative; width: 38px; height: 26px; flex-shrink: 0; }
+.followed-avatar {
+  position: absolute; width: 24px; height: 24px; border-radius: 50%;
+  border: 2px solid var(--bg);
+  background-clip: padding-box;
+}
+.fa-1 { left: 0; background: linear-gradient(135deg, #3A4250, #232830); }
+.fa-2 { left: 14px; background: linear-gradient(135deg, #B5723A, #5C3A24); }
+.followed-text { font-size: 12px; color: var(--text-secondary); }
+.followed-text strong { color: var(--text); font-weight: 600; }
+
+/* ---------- Buttons ---------- */
+.buttons-row { display: flex; align-items: center; gap: 8px; margin-top: 13px; }
+.btn-pill {
+  flex: 1; height: 38px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--btn-bg); color: var(--btn-text);
+  border: 0; border-radius: 9px; cursor: pointer;
+  font-size: 15px; font-weight: 600; white-space: nowrap;
+}
+.btn-pill:active { background: #2C3138; }
+.btn-pill svg { flex-shrink: 0; }
+.btn-icon {
+  width: 38px; height: 38px; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: var(--btn-bg); color: var(--btn-text);
+  border: 0; border-radius: 9px; cursor: pointer;
+}
+
+/* ---------- Highlights ---------- */
+.highlights-row {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 10px; padding: 4px 16px 12px;
+}
+.highlight { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.highlight-ring {
+  width: 62px; height: 62px; border-radius: 50%;
+  border: 2px solid var(--ring);
+  padding: 3px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+}
+.highlight-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.star { width: 14px; height: 14px; color: var(--star); }
+
+/* ---------- Tabs ---------- */
+.tabbar {
+  display: flex; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.tab {
+  flex: 1; padding: 9px 0 8px;
+  background: transparent; border: 0; cursor: pointer;
+  color: var(--text-tertiary);
+  display: grid; place-items: center;
+  position: relative;
+}
+.tab svg { width: 24px; height: 24px; }
+.tab.active { color: var(--text); }
+.tab.active::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px;
+  height: 2.5px; background: var(--text);
+}
+
+/* ---------- Admin filter bar ---------- */
+.filterbar {
+  padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  position: sticky; top: 0; z-index: 4;
+}
+.filterbar .menu { display: flex; gap: 8px; }
+.menu-tab {
+  padding: 6px 14px; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated); color: var(--text-secondary);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.menu-tab.active { background: #FFF; color: #000000; border-color: #FFF; }
+.month-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.month-chips::-webkit-scrollbar { display: none; }
+.month-chip {
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated); color: var(--text-secondary);
+  font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.month-chip.active { background: #FFF; color: #000000; border-color: #FFF; }
+
+/* ---------- Grid ---------- */
+.grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 2px; padding: 2px 0 12px;
+}
+.grid-item {
+  position: relative; aspect-ratio: 4 / 5; overflow: hidden; cursor: pointer;
+  background: #14171B;
+}
+.grid-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.grid-item svg {
+  position: absolute; top: 5px; right: 5px;
+  width: 17px; height: 17px;
+  color: #fff; opacity: 0.95; pointer-events: none;
+}
+.empty { text-align: center; padding: 44px 20px; color: var(--text-tertiary); }
+
+/* ---------- Bottom nav ---------- */
+.bottomnav {
+  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: space-around;
+  height: 56px; padding: 0 10px calc(4px);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  z-index: 5;
+}
+.bn-btn {
+  flex: 1; height: 100%;
+  display: grid; place-items: center;
+  background: transparent; border: 0; cursor: pointer;
+  color: var(--text-tertiary);
+  padding: 0;
+}
+.bn-btn svg { width: 26px; height: 26px; }
+.bn-btn.active { color: var(--text); }
+.bn-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  object-fit: cover; display: block;
+  border: 1.5px solid transparent;
+}
+.bn-btn.active .bn-avatar { border-color: var(--text); }
+
+/* ---------- Lightbox ---------- */
+.lightbox {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0,0,0,0.92);
+  display: flex; align-items: center; justify-content: center;
+}
+.lightbox-inner {
+  position: relative; max-width: 92vw; max-height: 88vh;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.lightbox-inner img { max-width: 100%; max-height: 80vh; object-fit: contain; border-radius: 8px; }
+.lightbox-close {
+  position: absolute; top: -44px; right: 0;
+  background: none; border: 0; color: #fff; cursor: pointer; padding: 6px;
+}
+.lightbox-caption { color: #D6D9DE; font-size: 13px; text-align: center; }

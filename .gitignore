@@ -1,0 +1,18 @@
+# scraped official site (not needed at runtime or in the repo)
+Instagram.html
+Instagram_files/
+
+# QA scratch / screenshots / probes
+shots/
+test_fixed.html
+test_flow.html
+test_fixed2.png
+probe*.py
+cdp_*.py
+make_placeholders.py
+__pycache__/
+nul
+build-activity.log
+
+# local env
+.env
