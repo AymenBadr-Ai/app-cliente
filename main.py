@@ -30,7 +30,6 @@ def main():
     parser.add_argument("--width", type=int, default=478, help="Screenshot width (default 478)")
     parser.add_argument("--height", type=int, default=750, help="Screenshot height (default 750 — headless content area)")
     parser.add_argument("--wait", type=int, default=4, help="Seconds to wait before screenshot (default 4)")
-    parser.add_argument("--admin", action="store_true", help="Show the admin filter bar (?admin=1)")
     args = parser.parse_args()
 
     if not args.screenshot:
@@ -46,7 +45,7 @@ def main():
 
     out = os.path.abspath(args.screenshot)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    url = "file:///" + os.path.join(APP, "index.html").replace("\\", "/") + ("?admin=1" if args.admin else "")
+    url = "file:///" + os.path.join(APP, "index.html").replace("\\", "/")
 
     cmd = [
         chrome,
