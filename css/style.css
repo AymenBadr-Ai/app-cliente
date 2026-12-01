@@ -221,6 +221,39 @@ body {
   height: 2.5px; background: var(--text);
 }
 
+/* ---------- Month filter ---------- */
+.month-filter {
+  position: relative;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.month-filter-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 10px 12px;
+  background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.month-filter-btn > svg:first-child { color: var(--star); }
+.month-filter-btn span { flex: 1; text-align: left; }
+.month-filter-btn svg:last-child { transition: transform .15s; color: var(--text-secondary); }
+.month-filter-btn[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.month-filter-menu {
+  position: absolute; top: calc(100% - 2px); left: 14px; right: 14px; z-index: 10;
+  background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+  padding: 6px; max-height: 260px; overflow-y: auto;
+}
+.month-filter-option {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 8px; cursor: pointer;
+  font-size: 14px; font-weight: 500; color: var(--text);
+}
+.month-filter-option:hover { background: rgba(255,255,255,0.05); }
+.month-filter-option input { accent-color: var(--star); width: 18px; height: 18px; cursor: pointer; }
+.month-filter-option span { flex: 1; }
+.month-filter-option small { color: var(--text-tertiary); font-size: 11px; }
+.month-filter-divider { height: 1px; background: var(--border); margin: 4px 8px; }
+
 /* ---------- Grid ---------- */
 .grid {
   display: grid; grid-template-columns: repeat(3, 1fr);

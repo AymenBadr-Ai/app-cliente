@@ -2,6 +2,7 @@
 
 const state = {
   photos: [],
+  months: new Set(['2026-11', '2026-10', '2026-09']),
 };
 
 const grid = document.getElementById('grid');
@@ -9,12 +10,16 @@ const empty = document.getElementById('empty');
 const lightbox = document.getElementById('lightbox');
 const lightboxImg = document.getElementById('lightboxImg');
 const lightboxCaption = document.getElementById('lightboxCaption');
+const monthFilterBtn = document.getElementById('monthFilterBtn');
+const monthFilterMenu = document.getElementById('monthFilterMenu');
+const monthFilterLabel = document.getElementById('monthFilterLabel');
+const monthAll = document.getElementById('monthAll');
+const monthCheckboxes = [...document.querySelectorAll('.month-checkbox')];
 
 const MONTH_LABELS = {
   '2026-09': 'Sept 2026',
   '2026-10': 'Oct 2026',
   '2026-11': 'Nov 2026',
-  '2026-12': 'Déc 2026',
 };
 
 const CAROUSEL_SRCS = new Set([
@@ -29,10 +34,57 @@ const CAROUSEL_SRCS = new Set([
 const CAROUSEL_ICON = `<svg xmlns="http://www.w3.org/2000/svg" aria-label="Carrousel" fill="currentColor" height="20" role="img" viewBox="0 0 48 48" width="20"><title>Carrousel</title><path d="M34.8 29.7V11c0-2.9-2.3-5.2-5.2-5.2H11c-2.9 0-5.2 2.3-5.2 5.2v18.7c0 2.9 2.3 5.2 5.2 5.2h18.7c2.8-.1 5.1-2.4 5.1-5.2zM39.2 15v16.1c0 4.5-3.7 8.2-8.2 8.2H14.9c-.6 0-.9.7-.5 1.1 1 1.1 2.4 1.8 4.1 1.8h13.4c5.7 0 10.3-4.6 10.3-10.3V18.5c0-1.6-.7-3.1-1.8-4.1-.5-.4-1.2 0-1.2.6z"/></svg>`;
 
 function monthLabel(m) {
-  if (MONTH_LABELS[m]) return MONTH_LABELS[m];
-  const [y, mo] = m.split('-');
-  const names = ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sept','Oct','Nov','Déc'];
-  return `${names[parseInt(mo, 10) - 1] || mo} ${y}`;
+  return MONTH_LABELS[m] || m;
+}
+
+function labelForMonths() {
+  const all = monthCheckboxes.map(c => c.value);
+  const sel = all.filter(m => state.months.has(m));
+  if (sel.length === 0) return 'Aucun mois';
+  if (sel.length === all.length) return 'Tous les mois';
+  return sel.map(m => monthLabel(m)).join(' + ');
+}
+
+function visiblePhotos() {
+  return state.photos.filter(p => state.months.has(p.month));
+}
+
+function render() {
+  // fill month chip labels/counts dynamically
+  const counts = {};
+  state.photos.forEach(p => { counts[p.month] = (counts[p.month] || 0) + 1; });
+  monthCheckboxes.forEach(c => {
+    const span = c.parentElement.querySelector('span');
+    const small = c.parentElement.querySelector('small');
+    if (span) span.textContent = monthLabel(c.value);
+    if (small) small.textContent = `${counts[c.value] || 0} photo${counts[c.value] === 1 ? '' : 's'}`;
+  });
+  // hide months that have no photos
+  monthCheckboxes.forEach(c => {
+    c.parentElement.style.display = counts[c.value] ? 'flex' : 'none';
+  });
+
+  monthFilterLabel.textContent = labelForMonths();
+  monthAll.checked = monthCheckboxes.every(c => c.checked);
+  monthCheckboxes.forEach(c => c.checked = state.months.has(c.value));
+
+  const list = visiblePhotos();
+  grid.innerHTML = '';
+  empty.style.display = list.length ? 'none' : 'block';
+  list.forEach(p => {
+    const item = document.createElement('div');
+    item.className = 'grid-item';
+    const isCarousel = CAROUSEL_SRCS.has(p.src);
+    item.innerHTML = `<img src="${p.src}" alt="${p.id}" loading="lazy">${isCarousel ? CAROUSEL_ICON : ''}`;
+    item.addEventListener('click', () => openLightbox(p));
+    grid.appendChild(item);
+  });
+}
+
+function updateStateFromCheckboxes() {
+  state.months = new Set(monthCheckboxes.filter(c => c.checked).map(c => c.value));
+  monthAll.checked = state.months.size === monthCheckboxes.length;
+  render();
 }
 
 function load() {
@@ -48,19 +100,6 @@ function load() {
   render();
 }
 
-function render() {
-  grid.innerHTML = '';
-  empty.style.display = state.photos.length ? 'none' : 'block';
-  state.photos.forEach(p => {
-    const item = document.createElement('div');
-    item.className = 'grid-item';
-    const isCarousel = CAROUSEL_SRCS.has(p.src);
-    item.innerHTML = `<img src="${p.src}" alt="${p.id}" loading="lazy">${isCarousel ? CAROUSEL_ICON : ''}`;
-    item.addEventListener('click', () => openLightbox(p));
-    grid.appendChild(item);
-  });
-}
-
 function openLightbox(p) {
   lightboxImg.src = p.src;
   lightboxImg.alt = p.id;
@@ -73,6 +112,28 @@ function closeLightbox() {
   lightbox.style.display = 'none';
   document.body.style.overflow = '';
 }
+
+monthFilterBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const open = monthFilterMenu.hidden;
+  monthFilterMenu.hidden = !open;
+  monthFilterBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#monthFilter')) {
+    monthFilterMenu.hidden = true;
+    monthFilterBtn.setAttribute('aria-expanded', 'false');
+  }
+});
+
+monthAll.addEventListener('change', () => {
+  const checked = monthAll.checked;
+  monthCheckboxes.forEach(c => c.checked = checked);
+  updateStateFromCheckboxes();
+});
+
+monthCheckboxes.forEach(c => c.addEventListener('change', updateStateFromCheckboxes));
 
 document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
 lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
