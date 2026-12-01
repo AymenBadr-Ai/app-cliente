@@ -49,6 +49,19 @@ function visiblePhotos() {
   return state.photos.filter(p => state.months.has(p.month));
 }
 
+function slotNumber(p) {
+  const m = p.src.match(/photo-(\d+)\.jpe?g$/i);
+  return m ? parseInt(m[1], 10) : null;
+}
+
+function gridPosition(n) {
+  // slot 1 = bottom-left, 2 = bottom-middle, 3 = bottom-right,
+  // 4 = left of the row above, ... 15 = top-right. 5 rows x 3 cols.
+  const row = 5 - Math.floor((n - 1) / 3);
+  const col = ((n - 1) % 3) + 1;
+  return { row, col };
+}
+
 function render() {
   // fill month chip labels/counts dynamically
   const counts = {};
@@ -71,13 +84,55 @@ function render() {
   const list = visiblePhotos();
   grid.innerHTML = '';
   empty.style.display = list.length ? 'none' : 'block';
+
+  // group by month, newest first
+  const byMonth = new Map();
   list.forEach(p => {
-    const item = document.createElement('div');
-    item.className = 'grid-item';
-    const isCarousel = CAROUSEL_SRCS.has(p.src);
-    item.innerHTML = `<img src="${p.src}" alt="${p.id}" loading="lazy">${isCarousel ? CAROUSEL_ICON : ''}`;
-    item.addEventListener('click', () => openLightbox(p));
-    grid.appendChild(item);
+    if (!byMonth.has(p.month)) byMonth.set(p.month, []);
+    byMonth.get(p.month).push(p);
+  });
+  const months = [...byMonth.keys()].sort().reverse();
+
+  months.forEach(month => {
+    const photos = byMonth.get(month);
+    const byNum = new Map();
+    photos.forEach(p => { const n = slotNumber(p); if (n) byNum.set(n, p); });
+
+    const section = document.createElement('section');
+    section.className = 'month-section';
+
+    const header = document.createElement('div');
+    header.className = 'month-section-header';
+    const total = photos.length;
+    header.innerHTML = `<span class="month-section-title">${monthLabel(month)}</span><span class="month-section-count">${total}/15</span>`;
+    section.appendChild(header);
+
+    const monthGrid = document.createElement('div');
+    monthGrid.className = 'month-grid';
+
+    for (let n = 1; n <= 15; n++) {
+      const pos = gridPosition(n);
+      const photo = byNum.get(n);
+      if (photo) {
+        const item = document.createElement('div');
+        item.className = 'grid-item';
+        item.style.gridRow = pos.row;
+        item.style.gridColumn = pos.col;
+        const isCarousel = CAROUSEL_SRCS.has(photo.src);
+        item.innerHTML = `<img src="${photo.src}" alt="${photo.id}" loading="lazy"><span class="slot-num">${n}</span>${isCarousel ? CAROUSEL_ICON : ''}`;
+        item.addEventListener('click', () => openLightbox(photo));
+        monthGrid.appendChild(item);
+      } else {
+        const slot = document.createElement('div');
+        slot.className = 'slot-empty';
+        slot.style.gridRow = pos.row;
+        slot.style.gridColumn = pos.col;
+        slot.innerHTML = `<span class="slot-num">${n}</span><div class="slot-empty-ring"></div><span>Progress…</span>`;
+        monthGrid.appendChild(slot);
+      }
+    }
+    section.appendChild(monthGrid);
+    grid.appendChild(section);
   });
 }
 
