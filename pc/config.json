@@ -1,0 +1,6 @@
+{
+  "owner": "",
+  "repo": "",
+  "token_expires": "",
+  "token_note": "Mets la date d'expiration du token fine-grained (YYYY-MM-DD). Le bouton Régénérer s'affiche J-7."
+}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PC — Gestion grille</title>
+<link rel="stylesheet" href="pc.css">
+</head>
+<body>
+
+<header class="pc-top">
+  <div>
+    <h1>PC — Gestion de la grille</h1>
+    <p class="sub">Photos → redimensionnées 1080×1350 → nommées photo-NN.jpg → classées dans photos/YYYY-MM/</p>
+  </div>
+  <div class="token-badge" id="tokenBadge"></div>
+</header>
+
+<!-- token warning -->
+<div id="tokenBanner" class="token-banner" hidden>
+  <span id="tokenBannerText"></span>
+  <button id="tokenRegen" class="btn-small">Régénérer</button>
+</div>
+
+<!-- month bar -->
+<div class="month-bar">
+  <label>Mois :
+    <select id="monthSelect"></select>
+  </label>
+  <button id="newMonthBtn" class="btn-primary">＋ Nouveau mois</button>
+</div>
+
+<!-- two-column layout -->
+<div class="layout">
+  <!-- left: grid -->
+  <div class="grid-wrap">
+    <div id="grid" class="mini-grid"></div>
+  </div>
+
+  <!-- right panel -->
+  <aside class="side">
+    <!-- drop zone -->
+    <div id="dropZone" class="drop-zone">
+      <div class="drop-inner">
+        <strong id="dropTitle">Glisse tes photos ici</strong>
+        <small id="dropHint">PNG/JPG/WebP → 1080×1350</small>
+        <input type="file" id="dropInput" accept="image/*" multiple hidden>
+        <button id="dropBrowse" class="btn-small">Choisir des fichiers…</button>
+      </div>
+    </div>
+
+    <!-- layout bar -->
+    <div class="action-bar-v">
+      <button id="saveLayoutBtn" class="btn-small">💾 Sauvegarder l'ordre</button>
+      <button id="pushBtn" class="btn-primary">Push GitHub</button>
+    </div>
+
+    <!-- log -->
+    <details id="logDetails" class="log-box">
+      <summary>Journal — ce qui vient de se passer</summary>
+      <pre id="log"></pre>
+    </details>
+  </aside>
+</div>
+
+<script src="pc.js"></script>
+</body>
+</html>
