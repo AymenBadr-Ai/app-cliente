@@ -22,15 +22,6 @@ const MONTH_LABELS = {
   '2026-11': 'Nov 2026',
 };
 
-const CAROUSEL_SRCS = new Set([
-  'photos/2026-11/photo-02.jpg',
-  'photos/2026-11/photo-03.jpg',
-  'photos/2026-10/photo-02.jpg',
-  'photos/2026-09/photo-01.jpg',
-  'photos/2026-09/photo-04.jpg',
-  'photos/2026-09/photo-05.jpg',
-]);
-
 const CAROUSEL_ICON = `<svg xmlns="http://www.w3.org/2000/svg" aria-label="Carrousel" fill="currentColor" height="20" role="img" viewBox="0 0 48 48" width="20"><title>Carrousel</title><path d="M34.8 29.7V11c0-2.9-2.3-5.2-5.2-5.2H11c-2.9 0-5.2 2.3-5.2 5.2v18.7c0 2.9 2.3 5.2 5.2 5.2h18.7c2.8-.1 5.1-2.4 5.1-5.2zM39.2 15v16.1c0 4.5-3.7 8.2-8.2 8.2H14.9c-.6 0-.9.7-.5 1.1 1 1.1 2.4 1.8 4.1 1.8h13.4c5.7 0 10.3-4.6 10.3-10.3V18.5c0-1.6-.7-3.1-1.8-4.1-.5-.4-1.2 0-1.2.6z"/></svg>`;
 
 function monthLabel(m) {
@@ -54,9 +45,8 @@ function slotNumber(p) {
   return m ? parseInt(m[1], 10) : null;
 }
 
+// Slot 1 = bottom-left of the month block, slot 15 = top-right. 5 rows x 3 cols per month.
 function gridPosition(n) {
-  // slot 1 = bottom-left, 2 = bottom-middle, 3 = bottom-right,
-  // 4 = left of the row above, ... 15 = top-right. 5 rows x 3 cols.
   const row = 5 - Math.floor((n - 1) / 3);
   const col = ((n - 1) % 3) + 1;
   return { row, col };
@@ -85,7 +75,7 @@ function render() {
   grid.innerHTML = '';
   empty.style.display = list.length ? 'none' : 'block';
 
-  // group by month, newest first
+  // group by month, newest first; flat grid, no month separators
   const byMonth = new Map();
   list.forEach(p => {
     if (!byMonth.has(p.month)) byMonth.set(p.month, []);
@@ -93,46 +83,32 @@ function render() {
   });
   const months = [...byMonth.keys()].sort().reverse();
 
-  months.forEach(month => {
+  months.forEach((month, k) => {
     const photos = byMonth.get(month);
     const byNum = new Map();
     photos.forEach(p => { const n = slotNumber(p); if (n) byNum.set(n, p); });
 
-    const section = document.createElement('section');
-    section.className = 'month-section';
-
-    const header = document.createElement('div');
-    header.className = 'month-section-header';
-    const total = photos.length;
-    header.innerHTML = `<span class="month-section-title">${monthLabel(month)}</span><span class="month-section-count">${total}/15</span>`;
-    section.appendChild(header);
-
-    const monthGrid = document.createElement('div');
-    monthGrid.className = 'month-grid';
-
     for (let n = 1; n <= 15; n++) {
       const pos = gridPosition(n);
       const photo = byNum.get(n);
+      const blockRow = (k * 5) + pos.row;
       if (photo) {
         const item = document.createElement('div');
         item.className = 'grid-item';
-        item.style.gridRow = pos.row;
+        item.style.gridRow = blockRow;
         item.style.gridColumn = pos.col;
-        const isCarousel = CAROUSEL_SRCS.has(photo.src);
-        item.innerHTML = `<img src="${photo.src}" alt="${photo.id}" loading="lazy"><span class="slot-num">${n}</span>${isCarousel ? CAROUSEL_ICON : ''}`;
+        item.innerHTML = `<img src="${photo.src}" alt="${photo.id}" loading="lazy">${photo.carousel ? CAROUSEL_ICON : ''}`;
         item.addEventListener('click', () => openLightbox(photo));
-        monthGrid.appendChild(item);
+        grid.appendChild(item);
       } else {
         const slot = document.createElement('div');
         slot.className = 'slot-empty';
-        slot.style.gridRow = pos.row;
+        slot.style.gridRow = blockRow;
         slot.style.gridColumn = pos.col;
-        slot.innerHTML = `<span class="slot-num">${n}</span><div class="slot-empty-ring"></div><span>Progress…</span>`;
-        monthGrid.appendChild(slot);
+        slot.innerHTML = `<div class="slot-empty-ring"></div><span>Progress…</span>`;
+        grid.appendChild(slot);
       }
     }
-    section.appendChild(monthGrid);
-    grid.appendChild(section);
   });
 }
 

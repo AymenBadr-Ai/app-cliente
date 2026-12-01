@@ -5,6 +5,17 @@ import json, os
 
 APP = os.path.dirname(os.path.abspath(__file__))
 photos_dir = os.path.join(APP, 'photos')
+
+# Photos flagged as carousels (ids = "YYYY-MM/photo-NN.jpg")
+CAROUSEL_IDS = {
+    '2026-10/photo-01.jpg',
+    '2026-10/photo-04.jpg',
+    '2026-10/photo-05.jpg',
+    '2026-10/photo-07.jpg',
+    '2026-10/photo-14.jpg',
+    '2026-10/photo-15.jpg',
+}
+
 entries = []
 for month in sorted(os.listdir(photos_dir)):
     month_dir = os.path.join(photos_dir, month)
@@ -12,11 +23,13 @@ for month in sorted(os.listdir(photos_dir)):
         continue
     for fname in sorted(os.listdir(month_dir)):
         if fname.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
+            photo_id = f"{month}/{fname}"
             entries.append({
-                'id': f"{month}/{fname}",
+                'id': photo_id,
                 'month': month,
                 'src': f"photos/{month}/{fname}",
                 'caption': '',
+                'carousel': photo_id in CAROUSEL_IDS,
             })
 # Newest month first; within each month, photo-01 = newest (filename ascending)
 month_sorted = {}

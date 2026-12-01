@@ -3,90 +3,189 @@
     "id": "2026-11/photo-01.jpg",
     "month": "2026-11",
     "src": "photos/2026-11/photo-01.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": false
   },
   {
     "id": "2026-11/photo-02.jpg",
     "month": "2026-11",
     "src": "photos/2026-11/photo-02.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": false
   },
   {
     "id": "2026-11/photo-03.jpg",
     "month": "2026-11",
     "src": "photos/2026-11/photo-03.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-11/photo-04.jpg",
+    "month": "2026-11",
+    "src": "photos/2026-11/photo-04.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-11/photo-05.jpg",
+    "month": "2026-11",
+    "src": "photos/2026-11/photo-05.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-11/photo-06.jpg",
+    "month": "2026-11",
+    "src": "photos/2026-11/photo-06.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-11/photo-07.jpg",
+    "month": "2026-11",
+    "src": "photos/2026-11/photo-07.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-11/photo-08.jpg",
+    "month": "2026-11",
+    "src": "photos/2026-11/photo-08.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-11/photo-09.jpg",
+    "month": "2026-11",
+    "src": "photos/2026-11/photo-09.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-11/photo-13.jpg",
+    "month": "2026-11",
+    "src": "photos/2026-11/photo-13.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-11/photo-14.jpg",
+    "month": "2026-11",
+    "src": "photos/2026-11/photo-14.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-11/photo-15.jpg",
+    "month": "2026-11",
+    "src": "photos/2026-11/photo-15.jpg",
+    "caption": "",
+    "carousel": false
   },
   {
     "id": "2026-10/photo-01.jpg",
     "month": "2026-10",
     "src": "photos/2026-10/photo-01.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": true
   },
   {
     "id": "2026-10/photo-02.jpg",
     "month": "2026-10",
     "src": "photos/2026-10/photo-02.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": false
   },
   {
     "id": "2026-10/photo-03.jpg",
     "month": "2026-10",
     "src": "photos/2026-10/photo-03.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": false
   },
   {
     "id": "2026-10/photo-04.jpg",
     "month": "2026-10",
     "src": "photos/2026-10/photo-04.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": true
   },
   {
     "id": "2026-10/photo-05.jpg",
     "month": "2026-10",
     "src": "photos/2026-10/photo-05.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": true
   },
   {
     "id": "2026-10/photo-06.jpg",
     "month": "2026-10",
     "src": "photos/2026-10/photo-06.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": false
   },
   {
     "id": "2026-10/photo-07.jpg",
     "month": "2026-10",
     "src": "photos/2026-10/photo-07.jpg",
-    "caption": ""
+    "caption": "",
+    "carousel": true
   },
   {
-    "id": "2026-09/photo-01.jpg",
-    "month": "2026-09",
-    "src": "photos/2026-09/photo-01.jpg",
-    "caption": ""
+    "id": "2026-10/photo-08.jpg",
+    "month": "2026-10",
+    "src": "photos/2026-10/photo-08.jpg",
+    "caption": "",
+    "carousel": false
   },
   {
-    "id": "2026-09/photo-02.jpg",
-    "month": "2026-09",
-    "src": "photos/2026-09/photo-02.jpg",
-    "caption": ""
+    "id": "2026-10/photo-09.jpg",
+    "month": "2026-10",
+    "src": "photos/2026-10/photo-09.jpg",
+    "caption": "",
+    "carousel": false
   },
   {
-    "id": "2026-09/photo-03.jpg",
-    "month": "2026-09",
-    "src": "photos/2026-09/photo-03.jpg",
-    "caption": ""
+    "id": "2026-10/photo-10.jpg",
+    "month": "2026-10",
+    "src": "photos/2026-10/photo-10.jpg",
+    "caption": "",
+    "carousel": false
   },
   {
-    "id": "2026-09/photo-04.jpg",
-    "month": "2026-09",
-    "src": "photos/2026-09/photo-04.jpg",
-    "caption": ""
+    "id": "2026-10/photo-11.jpg",
+    "month": "2026-10",
+    "src": "photos/2026-10/photo-11.jpg",
+    "caption": "",
+    "carousel": false
   },
   {
-    "id": "2026-09/photo-05.jpg",
-    "month": "2026-09",
-    "src": "photos/2026-09/photo-05.jpg",
-    "caption": ""
+    "id": "2026-10/photo-12.jpg",
+    "month": "2026-10",
+    "src": "photos/2026-10/photo-12.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-10/photo-13.jpg",
+    "month": "2026-10",
+    "src": "photos/2026-10/photo-13.jpg",
+    "caption": "",
+    "carousel": false
+  },
+  {
+    "id": "2026-10/photo-14.jpg",
+    "month": "2026-10",
+    "src": "photos/2026-10/photo-14.jpg",
+    "caption": "",
+    "carousel": true
+  },
+  {
+    "id": "2026-10/photo-15.jpg",
+    "month": "2026-10",
+    "src": "photos/2026-10/photo-15.jpg",
+    "caption": "",
+    "carousel": true
   }
 ]

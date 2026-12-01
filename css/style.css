@@ -251,19 +251,10 @@ body {
 .month-filter-option small { color: var(--text-tertiary); font-size: 11px; }
 .month-filter-divider { height: 1px; background: var(--border); margin: 4px 8px; }
 
-/* ---------- Grid (15 slots per month) ---------- */
-.grid-wrap { padding: 2px 2px 12px; }
-.month-section { margin-bottom: 16px; }
-.month-section-header {
-  display: flex; align-items: baseline; justify-content: space-between;
-  padding: 4px 12px 8px;
-}
-.month-section-title { font-size: 13px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.3px; }
-.month-section-count { font-size: 11px; color: var(--text-tertiary); font-weight: 600; }
-.month-grid {
+/* ---------- Grid (15 slots per month, flat) ---------- */
+.grid-wrap {
   display: grid; grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(5, auto);
-  gap: 2px;
+  gap: 2px; padding: 2px 2px 12px;
 }
 .grid-item {
   position: relative; aspect-ratio: 4 / 5; overflow: hidden; cursor: pointer;
@@ -274,13 +265,6 @@ body {
   position: absolute; top: 5px; right: 5px;
   width: 17px; height: 17px;
   color: #fff; opacity: 0.95; pointer-events: none;
-}
-.slot-num {
-  position: absolute; top: 5px; left: 5px; z-index: 2;
-  font-size: 11px; font-weight: 700; line-height: 1;
-  color: #fff; background: rgba(0,0,0,0.6);
-  padding: 3px 6px; border-radius: 6px;
-  pointer-events: none; letter-spacing: 0.4px;
 }
 .slot-empty {
   position: relative; aspect-ratio: 4 / 5;
