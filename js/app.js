@@ -11,7 +11,8 @@ const state = {
   repoLayout: {},
 };
 let manageMode = false;
-let selectedCell = null; // {month, photoId|null, slot}
+let selectedCell = null;
+let currentPhoto = null; // {month, photoId|null, slot}
 
 // ===== elements =====
 const grid = document.getElementById('grid');
@@ -98,7 +99,7 @@ function effectiveLayout(month, photos) {
 
 function gridPosition(n) {
   const row = 5 - Math.floor((n - 1) / 3);
-  const col = ((n - 1) % 3) + 1;
+  const col = 3 - ((n - 1) % 3);   // slot 1 = bottom-right, numbering right-to-left
   return { row, col };
 }
 
@@ -169,7 +170,7 @@ function render() {
         item.dataset.slot = n;
         item.dataset.photoId = photo.id;
         item.dataset.month = month;
-        item.innerHTML = `<img src="${photo.src}" alt="${fileNameFromId(photo.id)}" loading="lazy" draggable="false">${photo.carousel ? `<span class="grid-badge badge-carousel">${CAROUSEL_ICON}</span>` : ''}${manageMode ? `<span class="slot-badge">${n}</span>` : `<button class="grid-dl" title="Télécharger" aria-label="Télécharger ${fileNameFromId(photo.id)}">${DOWNLOAD_ICON}</button>`}`;
+        item.innerHTML = `<img src="${photo.src}" alt="${fileNameFromId(photo.id)}" loading="lazy" draggable="false">${photo.carousel ? `<span class="grid-badge badge-carousel">${CAROUSEL_ICON}</span>` : ''}${manageMode ? `<span class="slot-badge">${n}</span>` : ''}`;
 
         if (manageMode) {
           item.draggable = true;
@@ -189,12 +190,7 @@ function render() {
           });
           item.addEventListener('click', () => manageTap(month, photo.id, n));
         } else {
-          item.addEventListener('click', (e) => {
-            if (e.target.closest('.grid-dl')) return;
-            openLightbox(photo);
-          });
-          const dl = item.querySelector('.grid-dl');
-          if (dl) dl.addEventListener('click', (e) => { e.stopPropagation(); downloadPhoto(photo); });
+          item.addEventListener('click', () => openLightbox(photo));
         }
         grid.appendChild(item);
       } else {
@@ -453,6 +449,7 @@ async function downloadSelectedMonths() {
 
 // ===== lightbox =====
 function openLightbox(p) {
+  currentPhoto = p;
   lightboxImg.src = p.src;
   lightboxImg.alt = p.id;
   lightboxCaption.textContent = p.caption || `${monthLabel(p.month)} · ${fileNameFromId(p.id)}`;
@@ -462,6 +459,7 @@ function openLightbox(p) {
 function closeLightbox() {
   lightbox.style.display = 'none';
   document.body.style.overflow = '';
+  currentPhoto = null;
 }
 
 // ===== filters =====
@@ -567,6 +565,7 @@ function init() {
 
   document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
   lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+  document.getElementById('lightboxDownload')?.addEventListener('click', () => { if (currentPhoto) downloadPhoto(currentPhoto); });
 
   const moreBtn = document.getElementById('moreBtn');
   if (moreBtn) {

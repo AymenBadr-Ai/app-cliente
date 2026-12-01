@@ -32,9 +32,9 @@
   }
 
   function gridPosition(n) {
-    // slot 1 = bottom-left, descending upward (matches client app)
+    // slot 1 = bottom-right, numbering right-to-left (matches client app)
     const row = 5 - Math.floor((n - 1) / 3);
-    const col = ((n - 1) % 3) + 1;
+    const col = 3 - ((n - 1) % 3);
     return { row, col };
   }
 
