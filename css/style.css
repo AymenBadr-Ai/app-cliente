@@ -424,3 +424,24 @@ body.manage-mode { padding-bottom: 92px; }
 .settings-inner input:focus { outline: 2px solid rgba(245,183,49,0.5); }
 .settings-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
 .settings-note { font-size: 11px; color: #5B6470; margin: 12px 0 0; line-height: 1.4; }
+
+/* ===== drag-by-finger manage mode ===== */
+.grid-item.manage { touch-action: none; -webkit-user-select: none; user-select: none; }
+.grid-item.dragging { opacity: 0.35; }
+.drag-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1000;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(0,0,0,0.4);
+  border-radius: 12px;
+  will-change: transform;
+  transition: transform 60ms linear;
+}
+.drag-ghost img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.grid-item.drop-target,
+.slot-empty.drop-target {
+  outline: 3px solid #F5B731;
+  outline-offset: -3px;
+  background: rgba(245,183,49,0.10);
+}

@@ -11,7 +11,7 @@ const state = {
   repoLayout: {},
 };
 let manageMode = false;
-let selectedCell = null;
+let workingLayout = null; // staged layout while in manage mode (not saved until Validé)
 let currentPhoto = null; // {month, photoId|null, slot}
 
 // ===== elements =====
@@ -97,6 +97,13 @@ function effectiveLayout(month, photos) {
   return defaultLayoutFor(photos);
 }
 
+function displayedLayout(month, photos) {
+  if (manageMode && workingLayout && Array.isArray(workingLayout[month])) {
+    return workingLayout[month];
+  }
+  return effectiveLayout(month, photos);
+}
+
 function gridPosition(n) {
   const row = 5 - Math.floor((n - 1) / 3);
   const col = 3 - ((n - 1) % 3);   // slot 1 = bottom-right, numbering right-to-left
@@ -123,13 +130,6 @@ function visiblePhotos() {
   return state.photos.filter(p => state.months.has(p.month));
 }
 
-function applyManageUI() {
-  grid.querySelectorAll('.grid-item.manage, .slot-empty.manage').forEach(el => {
-    if (selectedCell && el.dataset.month === selectedCell.month && Number(el.dataset.slot) === selectedCell.slot) {
-      el.classList.add('selected');
-    }
-  });
-}
 
 function render() {
   const counts = {};
@@ -154,7 +154,7 @@ function render() {
   months.forEach((month) => {
     const photos = monthPhotos(month);
     if (photos.length === 0) return;
-    const slots = effectiveLayout(month, photos);
+    const slots = displayedLayout(month, photos);
 
     for (let n = 1; n <= 15; n++) {
       const pos = gridPosition(n);
@@ -173,22 +173,7 @@ function render() {
         item.innerHTML = `<img src="${photo.src}" alt="${fileNameFromId(photo.id)}" loading="lazy" draggable="false">${photo.carousel ? `<span class="grid-badge badge-carousel">${CAROUSEL_ICON}</span>` : ''}${manageMode ? `<span class="slot-badge">${n}</span>` : ''}`;
 
         if (manageMode) {
-          item.draggable = true;
-          item.addEventListener('dragstart', e => {
-            e.dataTransfer.setData('text/plain', photo.id);
-            e.dataTransfer.effectAllowed = 'move';
-            item.classList.add('dragging');
-          });
-          item.addEventListener('dragend', () => item.classList.remove('dragging'));
-          item.addEventListener('dragover', e => { e.preventDefault(); item.classList.add('drop-target'); });
-          item.addEventListener('dragleave', () => item.classList.remove('drop-target'));
-          item.addEventListener('drop', e => {
-            e.preventDefault();
-            item.classList.remove('drop-target');
-            const fromId = e.dataTransfer.getData('text/plain');
-            if (fromId && fromId !== photo.id) swapPhotos(month, fromId, photo.id);
-          });
-          item.addEventListener('click', () => manageTap(month, photo.id, n));
+          attachDrag(item, month, photo.id, n);
         } else {
           item.addEventListener('click', () => openLightbox(photo));
         }
@@ -201,71 +186,33 @@ function render() {
         slot.dataset.slot = n;
         slot.dataset.month = month;
         slot.innerHTML = `<div class="slot-empty-ring"></div><span>${manageMode ? `Slot ${n}` : 'Progress…'}</span>`;
-        if (manageMode) {
-          slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drop-target'); });
-          slot.addEventListener('dragleave', () => slot.classList.remove('drop-target'));
-          slot.addEventListener('drop', e => {
-            e.preventDefault();
-            slot.classList.remove('drop-target');
-            const fromId = e.dataTransfer.getData('text/plain');
-            if (fromId) movePhotoToSlot(month, fromId, n);
-          });
-          slot.addEventListener('click', () => manageTap(month, null, n));
-        }
         grid.appendChild(slot);
       }
     }
     blockOffset += 5;
   });
 
-  applyManageUI();
 }
 
-// ===== manage mode (tap-to-swap) =====
-function manageTap(month, photoId, slot) {
-  if (!manageMode) return;
-
-  if (selectedCell && selectedCell.month === month && selectedCell.slot === slot) {
-    selectedCell = null;
-    render();
-    return;
+// ===== manage mode (drag-by-finger / pointer) =====
+function workingSlots(month) {
+  if (!Array.isArray(workingLayout[month])) {
+    workingLayout[month] = displayedLayout(month, monthPhotos(month)).slice();
   }
-
-  if (!selectedCell) {
-    if (photoId === null && slot == null) { selectedCell = null; render(); return; }
-    selectedCell = { month, photoId, slot };
-    render();
-    return;
-  }
-
-  if (selectedCell.month !== month) {
-    selectedCell = null;
-    render();
-    return;
-  }
-
-  if (photoId) {
-    swapPhotos(month, selectedCell.photoId, photoId);
-  } else {
-    movePhotoToSlot(month, selectedCell.photoId, slot);
-  }
-  selectedCell = null;
-  render();
+  return workingLayout[month];
 }
 
-function swapPhotos(month, fromId, toId) {
-  const photos = monthPhotos(month);
-  const slots = effectiveLayout(month, photos).slice();
+function swapInWorking(month, fromId, toId) {
+  const slots = workingSlots(month);
   const i = slots.indexOf(fromId);
   const j = slots.indexOf(toId);
   if (i < 0 || j < 0) return;
   [slots[i], slots[j]] = [slots[j], slots[i]];
-  commitLayout(month, slots);
+  render();
 }
 
-function movePhotoToSlot(month, photoId, targetSlot) {
-  const photos = monthPhotos(month);
-  const slots = effectiveLayout(month, photos).slice();
+function moveInWorking(month, photoId, targetSlot) {
+  const slots = workingSlots(month);
   const i = slots.indexOf(photoId);
   if (i < 0) return;
   const [moved] = slots.splice(i, 1);
@@ -273,23 +220,88 @@ function movePhotoToSlot(month, photoId, targetSlot) {
   slots.splice(target, 0, moved);
   while (slots.length < 15) slots.push(null);
   slots.length = 15;
-  commitLayout(month, slots);
+  render();
 }
 
-function commitLayout(month, slots) {
-  const known = new Set(monthPhotos(month).map(p => p.id));
-  const clean = slots.map(id => (id && known.has(id)) ? id : null);
-  while (clean.length < 15) clean.push(null);
-  clean.length = 15;
-  const next = { ...state.localLayout, [month]: clean };
-  state.localLayout = next;
-  saveLayoutLocal(next);
-  render();
+function attachDrag(item, month, photoId, slot) {
+  let ghost = null;
+  let moved = false;
+  let targetEl = null;
+  let startX = 0;
+  let startY = 0;
+
+  const clearTargets = () => grid.querySelectorAll('.drop-target').forEach(el => el.classList.remove('drop-target'));
+
+  const onDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    startX = e.clientX; startY = e.clientY;
+    moved = false; targetEl = null; ghost = null;
+    try { item.setPointerCapture(e.pointerId); } catch (_) {}
+  };
+
+  const onMove = (e) => {
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (!moved && Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+    moved = true;
+    if (!ghost) {
+      const rect = item.getBoundingClientRect();
+      ghost = item.cloneNode(true);
+      ghost.className = 'drag-ghost';
+      ghost.style.width = rect.width + 'px';
+      ghost.style.height = rect.height + 'px';
+      ghost.style.left = rect.left + 'px';
+      ghost.style.top = rect.top + 'px';
+      ghost.style.position = 'fixed';
+      ghost.style.zIndex = '1000';
+      ghost.style.pointerEvents = 'none';
+      document.body.appendChild(ghost);
+      item.classList.add('dragging');
+    }
+    ghost.style.transform = `translate(${dx}px, ${dy}px) scale(1.05)`;
+    clearTargets();
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const t = el ? el.closest('.grid-item, .slot-empty') : null;
+    if (t && t !== item && t.dataset.month === month) {
+      t.classList.add('drop-target');
+      targetEl = t;
+    } else {
+      targetEl = null;
+    }
+  };
+
+  const onUp = () => {
+    const g = ghost;
+    ghost = null;
+    if (g) g.remove();
+    item.classList.remove('dragging');
+    clearTargets();
+    const target = targetEl;
+    targetEl = null;
+    if (g && target) {
+      const targetSlot = Number(target.dataset.slot);
+      const targetPhotoId = target.dataset.photoId || null;
+      if (targetSlot !== slot) {
+        if (targetPhotoId && targetPhotoId !== photoId) swapInWorking(month, photoId, targetPhotoId);
+        else if (!targetPhotoId) moveInWorking(month, photoId, targetSlot);
+      } else {
+        render();
+      }
+    }
+  };
+
+  item.addEventListener('pointerdown', onDown);
+  item.addEventListener('pointermove', onMove);
+  item.addEventListener('pointerup', onUp);
+  item.addEventListener('pointercancel', onUp);
 }
 
 function enterManageMode() {
   manageMode = true;
-  selectedCell = null;
+  workingLayout = {};
+  try {
+    getMonthOptions().forEach(m => { workingLayout[m] = effectiveLayout(m, monthPhotos(m)).slice(); });
+  } catch (_) { workingLayout = {}; }
   document.body.classList.add('manage-mode');
   manageBtn.textContent = 'Validé';
   manageBar.hidden = false;
@@ -298,24 +310,35 @@ function enterManageMode() {
 
 function exitManageMode() {
   manageMode = false;
-  selectedCell = null;
+  workingLayout = null;
   document.body.classList.remove('manage-mode');
   manageBtn.textContent = 'Gérer la grille';
   manageBar.hidden = true;
+}
+
+function cancelManageMode() {
+  exitManageMode();
   render();
 }
 
-async function validateAndSync() {
-  saveLayoutLocal(state.localLayout);
+function validateManageMode() {
+  const layout = workingLayout;
+  exitManageMode();
+  if (layout) {
+    state.localLayout = layout;
+    saveLayoutLocal(layout);
+  }
+  render();
   showSync('Synchro GitHub…');
-  try {
-    await pushLayout();
+  pushLayout().then(() => {
     showSync('Synchro ✓');
     setTimeout(hideSync, 2500);
-  } catch (e) {
-    hideSync();
-  }
+  }).catch(() => {
+    showSync('Erreur synchro');
+    setTimeout(hideSync, 4000);
+  });
 }
+
 
 // ===== GitHub sync (client-side, hidden) =====
 async function pushLayout() {
@@ -539,20 +562,16 @@ function init() {
   });
 
   manageBtn.addEventListener('click', () => {
-    if (manageMode) {
-      exitManageMode();
-      validateAndSync();
-    } else {
-      enterManageMode();
-    }
+    if (manageMode) validateManageMode();
+    else enterManageMode();
   });
 
   document.querySelectorAll('[data-manage-action]').forEach(b => {
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       const action = b.dataset.manageAction;
-      if (action === 'cancel') exitManageMode();
-      else if (action === 'validate') { exitManageMode(); validateAndSync(); }
+      if (action === 'cancel') cancelManageMode();
+      else if (action === 'validate') validateManageMode();
     });
   });
 

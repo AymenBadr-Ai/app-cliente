@@ -106,3 +106,24 @@ body {
 @media (max-width: 640px) {
   .pc-top h1 { font-size: 17px; }
 }
+
+/* ===== drag-by-finger ===== */
+.slot { touch-action: none; -webkit-user-select: none; user-select: none; }
+.slot .slot-delete { touch-action: auto; }
+.drag-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1000;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 14px 36px rgba(0,0,0,0.4);
+  will-change: transform;
+  transition: transform 60ms linear;
+}
+.drag-ghost img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slot.dragging { opacity: 0.35; }
+.slot.drop-target {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+  background: rgba(245,183,49,0.10);
+}
