@@ -23,9 +23,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 html, body {
-  margin: 0; padding: 0; height: 100%;
+  margin: 0; padding: 0; min-height: 100vh;
   background: #000;
-  overflow: hidden;
 }
 
 body {
@@ -35,11 +34,11 @@ body {
 }
 
 .phone {
-  position: fixed; inset: 0;
+  position: relative;
   max-width: 430px; margin: 0 auto;
+  min-height: 100vh;
   display: flex; flex-direction: column;
   background: var(--bg);
-  overflow: hidden;
 }
 
 /* ---------- Status bar ---------- */
@@ -94,9 +93,8 @@ body {
 /* ---------- Scrollable content ---------- */
 .scroll {
   flex: 1 1 auto; min-height: 0;
-  overflow-y: auto; overscroll-behavior: contain;
   position: relative;
-  scrollbar-width: none;
+  padding-bottom: 72px;
 }
 .scroll::-webkit-scrollbar { display: none; }
 
@@ -222,11 +220,7 @@ body {
 }
 
 /* ---------- Month filter ---------- */
-.month-filter {
-  position: relative;
-  padding: 10px 14px 8px;
-  border-bottom: 1px solid var(--border);
-}
+.month-filter { padding: 8px 0 4px; }
 .month-filter-btn {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   width: 100%; padding: 10px 12px;
@@ -238,11 +232,14 @@ body {
 .month-filter-btn svg:last-child { transition: transform .15s; color: var(--text-secondary); }
 .month-filter-btn[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
 .month-filter-menu {
-  position: absolute; top: calc(100% - 2px); left: 14px; right: 14px; z-index: 10;
+  position: absolute; top: calc(100% + 6px); right: 0; left: 0; z-index: 20;
   background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0,0,0,0.6);
-  padding: 6px; max-height: 260px; overflow-y: auto;
+  box-shadow: 0 14px 36px rgba(0,0,0,0.7);
+  padding: 6px; max-height: 280px; overflow-y: auto;
+  display: block;
 }
+.month-filter-menu[hidden] { display: none; }
+.month-filter { position: relative; z-index: 15; }
 .month-filter-option {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 12px; border-radius: 8px; cursor: pointer;
@@ -273,7 +270,8 @@ body {
 
 /* ---------- Bottom nav ---------- */
 .bottomnav {
-  flex: 0 0 auto;
+  position: fixed; bottom: 0; left: 0; right: 0;
+  max-width: 430px; margin: 0 auto;
   display: flex; align-items: center; justify-content: space-around;
   height: 56px; padding: 0 10px calc(4px);
   background: var(--bg);
