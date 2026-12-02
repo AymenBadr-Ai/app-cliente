@@ -1284,7 +1284,12 @@ function init() {
   const quitCancel = document.getElementById('quitCancel');
   if (quitCancel) quitCancel.addEventListener('click', closeQuitPopup);
   const quitConfirm = document.getElementById('quitConfirm');
-  if (quitConfirm) quitConfirm.addEventListener('click', quitAndReload);
+  if (quitConfirm) quitConfirm.addEventListener('click', () => {
+    // iOS: just close the popup — the app cannot quit itself from iPhone
+    const overlay = document.getElementById('quitOverlay');
+    if (overlay && overlay.dataset.ios) { closeQuitPopup(); return; }
+    quitAndReload();
+  });
 
   pollGitHubInstant();
   setInterval(pollGitHubInstant, 4000);
@@ -1422,13 +1427,33 @@ function maybeShowInstallPrompt() {
 // then window.close() — the app tries to die so it re-downloads the latest
 // version on the next launch. Honest note: a PWA cannot reliably kill the
 // host browser on every platform, so we also reload as a fallback.
+function isIOSDevice() {
+  const ua = navigator.userAgent || '';
+  return /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+    navigator.maxTouchPoints > 1 && !window.matchMedia('(pointer: fine)').matches;
+}
+
 function openQuitPopup() {
   const overlay = document.getElementById('quitOverlay');
   if (!overlay) return;
   const t = (k) => window.I18N.t(k);
-  document.getElementById('quitTitle').textContent = t('quitConfirm');
-  document.getElementById('quitCancel').textContent = t('quitNo');
-  document.getElementById('quitConfirm').textContent = t('quitYes');
+  const isIOS = isIOSDevice();
+  const titleEl = document.getElementById('quitTitle');
+  const cancelBtn = document.getElementById('quitCancel');
+  const confirmBtn = document.getElementById('quitConfirm');
+  if (isIOS) {
+    // iOS Safari/PWA cannot be closed programmatically — explain honestly
+    titleEl.textContent = t('quitIOS');
+    if (cancelBtn) cancelBtn.hidden = true;
+    if (confirmBtn) confirmBtn.textContent = t('quitGotIt');
+    overlay.dataset.ios = '1';
+  } else {
+    titleEl.textContent = t('quitConfirm');
+    if (cancelBtn) { cancelBtn.hidden = false; cancelBtn.textContent = t('quitNo'); }
+    if (confirmBtn) confirmBtn.textContent = t('quitYes');
+    delete overlay.dataset.ios;
+  }
   overlay.hidden = false;
 }
 

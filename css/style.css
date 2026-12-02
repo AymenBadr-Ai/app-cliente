@@ -562,6 +562,7 @@ body.manage-mode .scroll {
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   padding: 20px;
 }
+[hidden] { display: none !important; }
 .quit-overlay[hidden] { display: none; }
 .quit-dialog {
   width: min(340px, 100%);
