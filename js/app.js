@@ -38,6 +38,150 @@ const syncRing = document.getElementById('syncRing');
 
 const CAROUSEL_ICON = `<svg xmlns="http://www.w3.org/2000/svg" aria-label="Carrousel" fill="currentColor" height="20" role="img" viewBox="0 0 48 48" width="20"><title>Carrousel</title><path d="M34.8 29.7V11c0-2.9-2.3-5.2-5.2-5.2H11c-2.9 0-5.2 2.3-5.2 5.2v18.7c0 2.9 2.3 5.2 5.2 5.2h18.7c2.8-.1 5.1-2.4 5.1-5.2zM39.2 15v16.1c0 4.5-3.7 8.2-8.2 8.2H14.9c-.6 0-.9.7-.5 1.1 1 1.1 2.4 1.8 4.1 1.8h13.4c5.7 0 10.3-4.6 10.3-10.3V18.5c0-1.6-.7-3.1-1.8-4.1-.5-.4-1.2 0-1.2.6z"/></svg>`;
 const DOWNLOAD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M5 21h14"/></svg>`;
+// manage-mode upload button — arrow up into a tray (upload an image into this cell)
+const UPLOAD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M6 7l6-6 6 6"/><path d="M5 21h14"/></svg>`;
+
+// photos picked + staged in manage mode but not yet pushed — track for Validé
+// { month: 'YYYY-MM', id: 'YYYY-MM/photo-NN.jpg', src: 'photos/YYYY-MM/photo-NN.jpg' }
+let pendingPhotos = [];
+
+let uploadTarget = null; // { month, slot } — set when the upload picker is armed
+
+function nextPhotoNumber(month) {
+  const existing = state.photos.filter(p => p.month === month);
+  let max = 0;
+  for (const p of existing) {
+    const m = /photo-(\d+)\./.exec(p.id || '');
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  }
+  return max + 1;
+}
+
+function base64FromBlob(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const s = String(r.result || '');
+      const comma = s.indexOf(',');
+      resolve(comma >= 0 ? s.slice(comma + 1) : s);
+    };
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+function resizeToJpeg(file, maxWidth, maxHeight) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(maxWidth / img.width, maxHeight / img.height, 1);
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('toBlob failed')), 'image/jpeg', 0.85);
+      } catch (e) { URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image decode failed')); };
+    img.src = url;
+  });
+}
+
+async function pushPhotoFile(month, fileInfo, base64) {
+  const cfg = getConfig();
+  if (!cfg.owner || !cfg.repo || !cfg.token) return;
+  const path = `photos/${month}/photo-${String(fileInfo.n).padStart(2, '0')}.jpg`;
+  const base = 'https://api.github.com';
+  const headers = {
+    'Authorization': `Bearer ${cfg.token}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  const getRes = await fetch(`${base}/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, { headers });
+  let sha = null;
+  if (getRes.ok) {
+    try { const d = await getRes.json(); sha = d.sha || null; } catch (e) { sha = null; }
+  }
+  const putBody = {
+    message: `pc upload: ${month} + photo-${String(fileInfo.n).padStart(2, '0')}.jpg`,
+    content: base64,
+  };
+  if (sha) putBody.sha = sha;
+  const res = await fetch(`${base}/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, {
+    method: 'PUT',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(putBody),
+  });
+  if (!res.ok) throw new Error(`upload push failed: ${res.status}`);
+}
+
+async function handleUpload(month, slot, file) {
+  if (!file) return;
+  // 1. resize + encode
+  const resized = await resizeToJpeg(file, 1080, 1350);
+  const base64 = await base64FromBlob(resized);
+  // 2. next photo id
+  const n = nextPhotoNumber(month);
+  const photoId = `${month}/photo-${String(n).padStart(2, '0')}.jpg`;
+  const src = `photos/${photoId}`;
+  // 3. push the file immediately (the file must exist in the repo)
+  await pushPhotoFile(month, { n }, base64);
+  // 4. stage in memory: photos state + workingLayout slot
+  state.photos.push({ id: photoId, month, src, caption: '', carousel: false });
+  const slots = workingSlots(month);
+  slots[slot - 1] = photoId;
+  while (slots.length < 15) slots.push(null);
+  slots.length = 15;
+  pendingPhotos.push({ month, id: photoId, src });
+  // 5. refresh the badge — photos up
+  showSync('done');
+  setTimeout(hideSync, 2500);
+  render();
+}
+
+function wireUploadButtons() {
+  // called after every render — attach the upload picker to the manage buttons
+  document.querySelectorAll('.upload-btn[data-month]').forEach(btn => {
+    if (btn.dataset.wired === '1') return;
+    btn.dataset.wired = '1';
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const month = btn.dataset.month;
+      const slot = parseInt(btn.dataset.slot, 10);
+      uploadTarget = { month, slot };
+      const picker = document.getElementById('uploadPicker');
+      if (!picker) return;
+      picker.value = '';
+      picker.click();
+    });
+  });
+}
+
+function armUploadPicker() {
+  const picker = document.getElementById('uploadPicker');
+  if (!picker) return;
+  if (picker.dataset.armed === '1') return;
+  picker.dataset.armed = '1';
+  picker.addEventListener('change', () => {
+    const file = picker.files && picker.files[0];
+    const target = uploadTarget;
+    picker.value = '';
+    if (!file || !target) return;
+    uploadTarget = null;
+    showSync('progress');
+    handleUpload(target.month, target.slot, file)
+      .catch((err) => {
+        console.error('upload failed', err);
+        showSync('error');
+        setTimeout(hideSync, 4000);
+      });
+  });
+}
 
 function monthLabel(m) { return window.I18N.monthLabel(m, true); }
 
@@ -178,10 +322,11 @@ function render() {
   let blockOffset = 0;
   months.forEach((month) => {
     const photos = monthPhotos(month);
-    if (photos.length === 0) return;
+    if (photos.length === 0 && !manageMode) return;
     const slots = displayedLayout(month, photos);
-    const plan = monthGridPlan(slots);
-    if (plan.empty) return;
+    // manage mode: show all 15 slots so empty cells can be filled
+    const plan = manageMode ? { mode: 'full', rowCount: 5 } : monthGridPlan(slots);
+    if (plan.empty && !manageMode) return;
 
     const rowCount = plan.rowCount;
     const fullMode = plan.mode === 'full';
@@ -206,7 +351,7 @@ function render() {
         item.dataset.slot = n;
         item.dataset.photoId = photo.id;
         item.dataset.month = month;
-        item.innerHTML = `<img src="${photo.src}" alt="${fileNameFromId(photo.id)}" loading="lazy" draggable="false">${photo.carousel ? `<span class="grid-badge badge-carousel">${CAROUSEL_ICON}</span>` : ''}${manageMode ? `<span class="slot-badge">${n}</span><span class="drag-handle" title="${window.I18N.t('dragHandle')}">⠿</span>` : ''}`;
+        item.innerHTML = `<img src="${photo.src}" alt="${fileNameFromId(photo.id)}" loading="lazy" draggable="false">${photo.carousel ? `<span class="grid-badge badge-carousel">${CAROUSEL_ICON}</span>` : ''}${manageMode ? `<span class="slot-badge">${n}</span><span class="drag-handle" title="${window.I18N.t('dragHandle')}">⠿</span><button class="upload-btn" data-month="${month}" data-slot="${n}" title="${window.I18N.t('upload') || 'Upload'}" aria-label="${window.I18N.t('upload') || 'Upload'}">${UPLOAD_ICON}</button>` : ''}`;
 
         if (manageMode) {
           attachDrag(item, month, photo.id, n);
@@ -221,13 +366,13 @@ function render() {
         slot.style.gridColumn = blockCol;
         slot.dataset.slot = n;
         slot.dataset.month = month;
-        slot.innerHTML = `<div class="slot-empty-ring"></div><span>${manageMode ? `${window.I18N.t('slot')} ${n}` : window.I18N.t('progress')}</span>`;
+        slot.innerHTML = `<div class="slot-empty-ring"></div><span>${manageMode ? `${window.I18N.t('slot')} ${n}` : window.I18N.t('progress')}</span>${manageMode ? `<button class="upload-btn" data-month="${month}" data-slot="${n}" title="${window.I18N.t('upload') || 'Upload'}" aria-label="${window.I18N.t('upload') || 'Upload'}">${UPLOAD_ICON}</button>` : ''}`;
         grid.appendChild(slot);
       }
     }
     blockOffset += rowCount;
   });
-
+  if (manageMode) wireUploadButtons();
 }
 
 // ===== manage mode (drag-by-finger / pointer) =====
@@ -354,6 +499,8 @@ function enterManageMode() {
   try {
     getMonthOptions().forEach(m => { workingLayout[m] = effectiveLayout(m, monthPhotos(m)).slice(); });
   } catch (_) { workingLayout = {}; }
+  // show every month in manage mode — empty cells must be visible to upload into them
+  state.months = new Set(getMonthOptions());
   document.body.classList.add('manage-mode');
   manageBtn.textContent = window.I18N.t('validate');
   manageBar.hidden = false;
@@ -392,9 +539,13 @@ function validateManageMode() {
     return;
   }
   showSync('progress');
-  pushSyncStatus('syncing').then(() => pushLayout())
+  pushSyncStatus('syncing')
+    .then(() => pushPhotosJson())
+    .then(() => pushLayout())
     .then(() => pushSyncStatus('done'))
     .then((donePayload) => {
+      // pending photo files were pushed at upload time — photos.json/layout.json confirmed
+      pendingPhotos = [];
       // keep justValidated=true (and LS_FRESH=1) through the reload —
       // the repo layout lags ~1-2 min behind the push, so the staged
       // layout must stay visible until the remote catches up
@@ -488,6 +639,45 @@ async function pushSyncStatus(status) {
   });
   if (!res.ok) throw new Error(`sync-status push failed: ${res.status}`);
   return payload;
+}
+
+// push the whole photos.json (only needed when manage-mode upload staged new photos)
+async function pushPhotosJson() {
+  const cfg = getConfig();
+  if (!cfg.owner || !cfg.repo || !cfg.token) return;
+  if (!pendingPhotos.length) return;
+  const path = 'photos.json';
+  const base = 'https://api.github.com';
+  const headers = {
+    'Authorization': `Bearer ${cfg.token}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  const getRes = await fetch(`${base}/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, { headers });
+  let sha = null;
+  if (getRes.ok) {
+    try { const d = await getRes.json(); sha = d.sha || null; } catch (e) { sha = null; }
+  }
+  // serialize photos — keep repo format {id, month, src, caption, carousel}
+  const payload = state.photos.map(p => ({
+    id: p.id,
+    month: p.month,
+    src: p.src,
+    caption: p.caption || '',
+    carousel: !!p.carousel,
+  }));
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
+  const putBody = {
+    message: `photos: +${pendingPhotos.length} nouvelle(s) photo(s)`,
+    content,
+  };
+  if (sha) putBody.sha = sha;
+  const res = await fetch(`${base}/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, {
+    method: 'PUT',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(putBody),
+  });
+  if (!res.ok) throw new Error(`photos.json push failed: ${res.status}`);
 }
 
 function showSync(kind) {
@@ -611,17 +801,72 @@ function updateStateFromCheckboxes() {
 // ===== sync-status polling (shared GitHub file — the honest GitHub state) =====
 let lastSyncDoneAt = null;
 let lastLayoutSha = null;
+let lastSyncStatusSha = null;
+let lastSyncStatusAt = null;
 
 // instant GitHub detection — poll the API every 4s (not Pages, which lags ~1min)
 async function pollGitHubInstant() {
   const cfg = getConfig();
   if (!cfg.owner || !cfg.repo || !cfg.token) return;
+  const headers = {
+    'Authorization': `Bearer ${cfg.token}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
   try {
-    const headers = {
-      'Authorization': `Bearer ${cfg.token}`,
-      'Accept': 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-    };
+    // ---- sync-status.json — any push, from anywhere (PC or phone) ----
+    const sRes = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/layout/sync-status.json`, { headers, cache: 'no-store' });
+    if (sRes.ok) {
+      const sData = await sRes.json();
+      if (sData && sData.sha) {
+        if (!lastSyncStatusSha) {
+          // baseline on first poll — silent, no badge
+          lastSyncStatusSha = sData.sha;
+          try {
+            const content = sData.content ? decodeURIComponent(escape(atob(sData.content.replace(/\s+/g, '')))) : null;
+            if (content) {
+              const s = JSON.parse(content);
+              if (s && s.at) lastSyncStatusAt = s.at;
+            }
+          } catch (e) { /* parse */ }
+        } else if (lastSyncStatusSha !== sData.sha) {
+          lastSyncStatusSha = sData.sha;
+          try {
+            const content = sData.content ? decodeURIComponent(escape(atob(sData.content.replace(/\s+/g, '')))) : null;
+            if (content) {
+              const s = JSON.parse(content);
+              const ageMs = s && s.at ? Date.now() - new Date(s.at).getTime() : NaN;
+              if (s && s.status && s.at && !isNaN(ageMs) && ageMs < 120000) {
+                // own-push done right before the reload — stay hidden
+                let ownDoneAt = null;
+                try { ownDoneAt = localStorage.getItem('sync-own-done-at'); } catch (e) {}
+                if (ownDoneAt && s.at === ownDoneAt) {
+                  try { localStorage.removeItem('sync-own-done-at'); } catch (e) {}
+                  refreshFromRemote();
+                  return;
+                }
+                if (s.status === 'syncing') {
+                  showSync('progress');
+                } else if (s.status === 'done') {
+                  if (lastSyncDoneAt !== s.at) {
+                    lastSyncDoneAt = s.at;
+                    showSync('done');
+                    setTimeout(hideSync, 4000);
+                  } else {
+                    hideSync();
+                  }
+                  refreshFromRemote();
+                } else if (s.status === 'error') {
+                  showSync('error');
+                  setTimeout(hideSync, 4000);
+                }
+              }
+            }
+          } catch (e) { /* parse */ }
+        }
+      }
+    }
+    // ---- layout.json — the repo layout is the source of truth for the grid ----
     const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/layout/layout.json`, { headers, cache: 'no-store' });
     if (!r.ok) return;
     const data = await r.json();
@@ -742,6 +987,7 @@ function saveFresh(v) {
 function init() {
   state.localLayout = loadLayout();
   state.justValidated = loadFresh();
+  armUploadPicker();
 
   const months = getMonthOptions();
   const counts = {};
@@ -890,9 +1136,9 @@ function applyStaticI18n() {
   const t = (k, ...args) => window.I18N.t(k, ...args);
   // stats
   const stats = document.querySelectorAll('.stats-row .stat span');
-  if (stats[0]) stats[0].textContent = t('stats.posts');
-  if (stats[1]) stats[1].textContent = t('stats.followers');
-  if (stats[2]) stats[2].textContent = t('stats.following');
+  // counters keep the original English reference form in every language (per Aymen)
+  // (stats row stays static English: posts / followers / following)
+
   // bio stays Arabic regardless of UI language (per Aymen) — static HTML content, no translation
   // buttons row
   const followLabel = document.querySelector('.buttons-row .follow-label');

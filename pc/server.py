@@ -146,6 +146,13 @@ def git_commit_push(message=None):
         return True, ["Rien à pousser (rien de changé)"]
     logs.append("git status  →  " + "; ".join(lines[:10]))
 
+    # staged sync-status goes out FIRST so the phone badge shows progress
+    # (any push, from anywhere — PC or phone) before the real commit lands
+    write_sync_status("syncing", by="pc")
+    git_run(["add", "layout/sync-status.json"])
+    git_run(["commit", "-m", "sync: syncing"])
+    git_run(["push"])
+
     write_sync_status("done", by="pc")
     git_run(["add", "photos/", "layout/", "photos.json", "photos.js"])
     msg = message or f"pc app: {date.today().isoformat()} maj photos/layout/manifest"

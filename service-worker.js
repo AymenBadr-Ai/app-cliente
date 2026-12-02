@@ -2,7 +2,7 @@
    photos.json and selected.json are network-first (always fresh),
    everything else is cache-first. */
 
-const CACHE = 'mansori-v23';
+const CACHE = 'mansori-v24';
 const SHELL = [
   './',
   './index.html',
