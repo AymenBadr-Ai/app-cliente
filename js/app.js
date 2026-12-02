@@ -35,24 +35,11 @@ const downloadMenu = document.getElementById('downloadMenu');
 const syncBadge = document.getElementById('syncBadge');
 const syncText = document.getElementById('syncText');
 
-const MONTH_LABELS = {
-  '2026-09': 'Sept 2026',
-  '2026-10': 'Oct 2026',
-  '2026-11': 'Nov 2026',
-  '2026-12': 'Déc 2026',
-};
-
-const FrenchMonthNames = {
-  '2026-09': 'septembre-2026',
-  '2026-10': 'octobre-2026',
-  '2026-11': 'novembre-2026',
-  '2026-12': 'decembre-2026',
-};
 
 const CAROUSEL_ICON = `<svg xmlns="http://www.w3.org/2000/svg" aria-label="Carrousel" fill="currentColor" height="20" role="img" viewBox="0 0 48 48" width="20"><title>Carrousel</title><path d="M34.8 29.7V11c0-2.9-2.3-5.2-5.2-5.2H11c-2.9 0-5.2 2.3-5.2 5.2v18.7c0 2.9 2.3 5.2 5.2 5.2h18.7c2.8-.1 5.1-2.4 5.1-5.2zM39.2 15v16.1c0 4.5-3.7 8.2-8.2 8.2H14.9c-.6 0-.9.7-.5 1.1 1 1.1 2.4 1.8 4.1 1.8h13.4c5.7 0 10.3-4.6 10.3-10.3V18.5c0-1.6-.7-3.1-1.8-4.1-.5-.4-1.2 0-1.2.6z"/></svg>`;
 const DOWNLOAD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M5 21h14"/></svg>`;
 
-function monthLabel(m) { return MONTH_LABELS[m] || m; }
+function monthLabel(m) { return window.I18N.monthLabel(m, true); }
 
 function getConfig() {
   try {
@@ -139,8 +126,8 @@ function getMonthOptions() {
 function labelForMonths() {
   const all = [...document.querySelectorAll('.month-checkbox')].map(c => c.value);
   const sel = all.filter(m => state.months.has(m));
-  if (sel.length === 0) return 'Aucun mois';
-  if (sel.length === all.length) return 'Tous les mois';
+  if (sel.length === 0) return window.I18N.t('noMonths');
+  if (sel.length === all.length) return window.I18N.t('allMonths');
   return sel.map(m => monthLabel(m)).join(' + ');
 }
 
@@ -175,7 +162,7 @@ function render() {
     const small = c.parentElement.querySelector('small');
     if (span) span.textContent = monthLabel(c.value);
     const n = counts[c.value] || 0;
-    if (small) small.textContent = `${n} photo${n === 1 ? '' : 's'}`;
+    if (small) small.textContent = window.I18N.t('monthCount', n);
     c.parentElement.classList.toggle('empty-month', n === 0);
     c.parentElement.style.display = 'flex';
   });
@@ -219,7 +206,7 @@ function render() {
         item.dataset.slot = n;
         item.dataset.photoId = photo.id;
         item.dataset.month = month;
-        item.innerHTML = `<img src="${photo.src}" alt="${fileNameFromId(photo.id)}" loading="lazy" draggable="false">${photo.carousel ? `<span class="grid-badge badge-carousel">${CAROUSEL_ICON}</span>` : ''}${manageMode ? `<span class="slot-badge">${n}</span><span class="drag-handle" title="Glisser pour déplacer">⠿</span>` : ''}`;
+        item.innerHTML = `<img src="${photo.src}" alt="${fileNameFromId(photo.id)}" loading="lazy" draggable="false">${photo.carousel ? `<span class="grid-badge badge-carousel">${CAROUSEL_ICON}</span>` : ''}${manageMode ? `<span class="slot-badge">${n}</span><span class="drag-handle" title="${window.I18N.t('dragHandle')}">⠿</span>` : ''}`;
 
         if (manageMode) {
           attachDrag(item, month, photo.id, n);
@@ -234,7 +221,7 @@ function render() {
         slot.style.gridColumn = blockCol;
         slot.dataset.slot = n;
         slot.dataset.month = month;
-        slot.innerHTML = `<div class="slot-empty-ring"></div><span>${manageMode ? `Slot ${n}` : 'Progress…'}</span>`;
+        slot.innerHTML = `<div class="slot-empty-ring"></div><span>${manageMode ? `${window.I18N.t('slot')} ${n}` : window.I18N.t('progress')}</span>`;
         grid.appendChild(slot);
       }
     }
@@ -368,7 +355,7 @@ function enterManageMode() {
     getMonthOptions().forEach(m => { workingLayout[m] = effectiveLayout(m, monthPhotos(m)).slice(); });
   } catch (_) { workingLayout = {}; }
   document.body.classList.add('manage-mode');
-  manageBtn.textContent = 'Validé';
+  manageBtn.textContent = window.I18N.t('validate');
   manageBar.hidden = false;
   render();
 }
@@ -377,7 +364,7 @@ function exitManageMode() {
   manageMode = false;
   workingLayout = null;
   document.body.classList.remove('manage-mode');
-  manageBtn.textContent = 'Gérer la grille';
+  manageBtn.textContent = window.I18N.t('manageGrid');
   manageBar.hidden = true;
 }
 
@@ -400,17 +387,17 @@ function validateManageMode() {
   // of showing a fake green ✓ (push happens via the desktop PC app, not the phone)
   const cfg = getConfig();
   if (!cfg.token) {
-    showSync('Push via app PC');
+    showSync(window.I18N.t('pushViaPc'));
     setTimeout(hideSync, 3500);
     return;
   }
-  showSync('Synchro GitHub…');
+  showSync(window.I18N.t('syncGitHub'));
   pushSyncStatus('syncing').then(() => pushLayout())
     .then(() => pushSyncStatus('done'))
     .then(() => {
       state.justValidated = false;
       saveFresh(false);
-      showSync('Synchro GitHub ✓');
+      showSync(window.I18N.t('syncDone'));
       setTimeout(() => {
         hideSync();
         // full refresh — the repo layout (≡ what the phone just staged) becomes truth
@@ -419,7 +406,7 @@ function validateManageMode() {
     })
     .catch(() => {
       pushSyncStatus('error').catch(() => {});
-      showSync('Erreur synchro');
+      showSync(window.I18N.t('syncError'));
       setTimeout(hideSync, 4000);
     });
 }
@@ -565,7 +552,7 @@ async function downloadMonth(month) {
 
   const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.9));
   if (!blob) return;
-  const name = FrenchMonthNames[month] || month;
+  const name = window.I18N.monthFileSlug(month);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `grid-${name}.jpg`;
@@ -578,12 +565,12 @@ async function downloadSelectedMonths() {
   const months = boxes.map(b => b.value);
   if (!months.length) return;
   const btn = downloadMenu.querySelector('.dl-go');
-  if (btn) { btn.disabled = true; btn.textContent = 'Export…'; }
+  if (btn) { btn.disabled = true; btn.textContent = window.I18N.t('exporting'); }
   for (const m of months) {
     await downloadMonth(m);
     await new Promise(r => setTimeout(r, 500));
   }
-  if (btn) { btn.disabled = false; btn.textContent = 'Exporter (JPEG)'; }
+  if (btn) { btn.disabled = false; btn.textContent = window.I18N.t('exportJpeg'); }
   downloadMenu.hidden = true;
 }
 
@@ -639,7 +626,7 @@ async function pollGitHubInstant() {
     if (lastLayoutSha === data.sha) return;
     lastLayoutSha = data.sha;
     if (manageMode) return;
-    showSync('Synchro GitHub…');
+    showSync(window.I18N.t('syncGitHub'));
     try {
       const content = data.content ? decodeURIComponent(escape(atob(data.content.replace(/\s+/g, '')))) : null;
       if (content) {
@@ -648,7 +635,7 @@ async function pollGitHubInstant() {
         render();
       }
     } catch (e) { /* parse */ }
-    setTimeout(() => { showSync('Synchro GitHub ✓'); setTimeout(hideSync, 3000); }, 1800);
+    setTimeout(() => { showSync(window.I18N.t('syncDone')); setTimeout(hideSync, 3000); }, 1800);
   } catch (e) { /* offline */ }
 }
 
@@ -703,11 +690,11 @@ async function pollSyncStatus() {
       return;
     }
     if (s.status === 'syncing') {
-      showSync('Synchro GitHub…');
+      showSync(window.I18N.t('syncGitHub'));
     } else if (s.status === 'done') {
       if (lastSyncDoneAt !== s.at) {
         lastSyncDoneAt = s.at;
-        showSync('Synchro GitHub ✓');
+        showSync(window.I18N.t('syncDone'));
         setTimeout(hideSync, 4000);
         refreshFromRemote();
       } else {
@@ -716,7 +703,7 @@ async function pollSyncStatus() {
         if (!ownPush) hideSync();
       }
     } else if (s.status === 'error') {
-      showSync('Erreur synchro');
+      showSync(window.I18N.t('syncError'));
       setTimeout(hideSync, 6000);
     }
   } catch (e) { /* offline */ }
@@ -811,7 +798,7 @@ function init() {
     moreBtn.addEventListener('click', () => {
       const bio = document.querySelector('.bio-block');
       if (bio) bio.classList.toggle('expanded');
-      moreBtn.textContent = bio && bio.classList.contains('expanded') ? 'less' : 'more';
+      moreBtn.textContent = bio && bio.classList.contains('expanded') ? window.I18N.t('bio.less') : window.I18N.t('bio.more');
     });
   }
 
@@ -868,10 +855,105 @@ function init() {
 
   monthFilterMenu.hidden = true;
   downloadMenu.hidden = true;
+  wireLangButton();
+  applyStaticI18n();
 
   // test/demo hook: open directly in manage mode via #manage
   if (location.hash === '#manage') enterManageMode();
 }
+
+
+// ===== i18n — apply translations to static HTML =====
+function applyStaticI18n() {
+  const t = (k, ...args) => window.I18N.t(k, ...args);
+  // stats
+  const stats = document.querySelectorAll('.stats-row .stat span');
+  if (stats[0]) stats[0].textContent = t('stats.posts');
+  if (stats[1]) stats[1].textContent = t('stats.followers');
+  if (stats[2]) stats[2].textContent = t('stats.following');
+  // bio
+  const cat = document.querySelector('.bio-category');
+  if (cat) cat.textContent = t('bio.category');
+  const lines = document.querySelectorAll('.bio-text p');
+  if (lines[0]) lines[0].textContent = t('bio.line1');
+  if (lines[1]) lines[1].textContent = t('bio.line2');
+  if (lines[2]) lines[2].textContent = t('bio.line3');
+  if (lines[3]) lines[3].textContent = t('bio.line4');
+  if (lines[4]) lines[4].textContent = t('bio.line5');
+  const bio = document.querySelector('.bio-block');
+  const moreBtn = document.getElementById('moreBtn');
+  if (moreBtn) moreBtn.textContent = bio && bio.classList.contains('expanded') ? t('bio.less') : t('bio.more');
+  const loc = document.querySelector('.bio-location a');
+  if (loc) loc.textContent = t('bio.location');
+  const st = document.querySelector('.see-translation');
+  if (st) st.textContent = t('bio.seeTranslation');
+  // buttons row
+  const followLabel = document.querySelector('.buttons-row .follow-label');
+  if (followLabel) followLabel.textContent = t('followUs');
+  const btns = document.querySelectorAll('.buttons-row .btn-pill');
+  if (btns[1]) btns[1].textContent = t('message');
+  if (btns[2]) btns[2].textContent = t('contact');
+  // toolbar
+  const manageBtnEl = document.getElementById('manageBtn');
+  if (manageBtnEl) manageBtnEl.textContent = manageMode ? t('validate') : t('manageGrid');
+  const downloadBtnEl = document.getElementById('downloadBtn');
+  if (downloadBtnEl) {
+    // replace leading text (keep the chevron svg)
+    const svg = downloadBtnEl.querySelector('svg');
+    downloadBtnEl.innerHTML = t('downloadGrid') + ' ' + (svg ? svg.outerHTML : '');
+  }
+  const dlTitle = document.querySelector('.dl-title');
+  if (dlTitle) dlTitle.textContent = t('exportNote');
+  const dlGo = document.querySelector('.dl-go');
+  if (dlGo) dlGo.textContent = t('exportJpeg');
+  // empty state
+  const emptyP = document.querySelector('.empty p');
+  if (emptyP) emptyP.textContent = t('empty');
+  // manage bar
+  const hint = document.querySelector('.manage-hint');
+  if (hint) hint.textContent = t('manageHint');
+  const cancelBtn = document.querySelector('.manage-cancel');
+  if (cancelBtn) cancelBtn.textContent = t('cancel');
+  const validateBtn = document.querySelector('.manage-validate');
+  if (validateBtn) validateBtn.textContent = t('validate');
+  // settings panel
+  const settingsTitle = document.querySelector('#settingsPanel h3');
+  if (settingsTitle) settingsTitle.textContent = t('settings.title');
+  const labels = document.querySelectorAll('#settingsPanel label');
+  if (labels[0]) labels[0].firstChild.textContent = t('settings.ownerRepo') + ' ';
+  if (labels[1]) labels[1].firstChild.textContent = t('settings.token') + ' ';
+  const settingsSave = document.getElementById('settingsSave');
+  if (settingsSave) settingsSave.textContent = t('settings.save');
+  const settingsClose = document.getElementById('settingsClose');
+  if (settingsClose) settingsClose.textContent = t('settings.close');
+  const settingsNote = document.querySelector('.settings-note');
+  if (settingsNote) settingsNote.textContent = t('settings.note');
+  // lightbox
+  const lightboxDownload = document.getElementById('lightboxDownload');
+  if (lightboxDownload) { lightboxDownload.setAttribute('aria-label', t('lightbox.download')); lightboxDownload.setAttribute('title', t('lightbox.download')); }
+  const lightboxClose = document.getElementById('lightboxClose');
+  if (lightboxClose) lightboxClose.setAttribute('aria-label', t('settings.close'));
+  const lightboxImgEl = document.getElementById('lightboxImg');
+  if (lightboxImgEl) lightboxImgEl.alt = t('lightbox.photo');
+  // month filter label + checkboxes re-render via render() (called from langchange)
+  // langCode badge — current language short name
+  const langCode = document.getElementById('langCode');
+  const cur = window.I18N.getLang();
+  if (langCode) langCode.textContent = cur === 'ar' ? 'ع' : cur.toUpperCase();
+}
+
+// wire the language button — cycles ar -> fr -> en
+function wireLangButton() {
+  const btn = document.getElementById('langBtn');
+  if (!btn) return;
+  btn.addEventListener('click', () => { window.I18N.nextLang(); });
+}
+
+// re-apply everything when the language changes
+window.addEventListener('langchange', () => {
+  applyStaticI18n();
+  render();
+});
 
 async function load() {
   let photos = window.PHOTOS;
