@@ -813,7 +813,8 @@ function init() {
     moreBtn.addEventListener('click', () => {
       const bio = document.querySelector('.bio-block');
       if (bio) bio.classList.toggle('expanded');
-      moreBtn.textContent = bio && bio.classList.contains('expanded') ? window.I18N.t('bio.less') : window.I18N.t('bio.more');
+      // bio stays Arabic regardless of UI language
+      moreBtn.textContent = bio && bio.classList.contains('expanded') ? 'أقل' : 'المزيد';
     });
   }
 
@@ -885,22 +886,7 @@ function applyStaticI18n() {
   if (stats[0]) stats[0].textContent = t('stats.posts');
   if (stats[1]) stats[1].textContent = t('stats.followers');
   if (stats[2]) stats[2].textContent = t('stats.following');
-  // bio
-  const cat = document.querySelector('.bio-category');
-  if (cat) cat.textContent = t('bio.category');
-  const lines = document.querySelectorAll('.bio-text p');
-  if (lines[0]) lines[0].textContent = t('bio.line1');
-  if (lines[1]) lines[1].textContent = t('bio.line2');
-  if (lines[2]) lines[2].textContent = t('bio.line3');
-  if (lines[3]) lines[3].textContent = t('bio.line4');
-  if (lines[4]) lines[4].textContent = t('bio.line5');
-  const bio = document.querySelector('.bio-block');
-  const moreBtn = document.getElementById('moreBtn');
-  if (moreBtn) moreBtn.textContent = bio && bio.classList.contains('expanded') ? t('bio.less') : t('bio.more');
-  const loc = document.querySelector('.bio-location a');
-  if (loc) loc.textContent = t('bio.location');
-  const st = document.querySelector('.see-translation');
-  if (st) st.textContent = t('bio.seeTranslation');
+  // bio stays Arabic regardless of UI language (per Aymen) — static HTML content, no translation
   // buttons row
   const followLabel = document.querySelector('.buttons-row .follow-label');
   if (followLabel) followLabel.textContent = t('followUs');

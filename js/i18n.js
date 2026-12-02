@@ -184,8 +184,9 @@
     const doc = document.documentElement;
     doc.lang = current;
     doc.dir = 'ltr'; // layout stays identical to FR/EN in all languages (per Aymen)
+    // bio stays Arabic regardless of UI language — meta description as well
     const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute('content', dict(current)['bio.category'] || '');
+    if (meta) meta.setAttribute('content', 'شركة مجوهرات وساعات');
   }
 
   function nextLang() {
