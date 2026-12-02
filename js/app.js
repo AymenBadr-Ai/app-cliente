@@ -289,7 +289,7 @@ function attachDrag(item, month, photoId, slot) {
     startX = e.clientX; startY = e.clientY;
     startPointerId = e.pointerId;
     moved = false; targetEl = null; ghost = null; armed = false;
-    // hold half a second before the finger drives the drag —
+    // hold 0.1s before the finger drives the drag —
     // a quick swipe lets the browser scroll the page instead
     holdTimer = setTimeout(() => {
       holdTimer = null;
@@ -298,7 +298,7 @@ function attachDrag(item, month, photoId, slot) {
       // finger is stationary — the browser has not chosen a pan direction yet,
       // so freeze it: the subsequent move drives our drag, not a page scroll
       item.style.touchAction = 'none';
-    }, 500);
+    }, 100);
   };
 
   const onMove = (e) => {
