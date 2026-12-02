@@ -394,12 +394,14 @@ function validateManageMode() {
   showSync('progress');
   pushSyncStatus('syncing').then(() => pushLayout())
     .then(() => pushSyncStatus('done'))
-    .then(() => {
+    .then((donePayload) => {
       state.justValidated = false;
       saveFresh(false);
       showSync('done');
       setTimeout(() => {
         hideSync();
+        // remember the done-time so the post-reload poll doesn't pop the badge again
+        try { localStorage.setItem('sync-own-done-at', String(donePayload && donePayload.at || '')); } catch (e) {}
         // full refresh — the repo layout (≡ what the phone just staged) becomes truth
         window.location.reload();
       }, 1500);
@@ -478,6 +480,7 @@ async function pushSyncStatus(status) {
     body: JSON.stringify(putBody),
   });
   if (!res.ok) throw new Error(`sync-status push failed: ${res.status}`);
+  return payload;
 }
 
 function showSync(kind) {
@@ -693,17 +696,27 @@ async function pollSyncStatus() {
     }
     if (s.status === 'syncing') {
       showSync('progress');
-    } else if (s.status === 'done') {
-      if (lastSyncDoneAt !== s.at) {
-        lastSyncDoneAt = s.at;
-        showSync('done');
-        setTimeout(hideSync, 4000);
-        refreshFromRemote();
-      } else {
-        // already shown — badge hides
-        const ownPush = document.body.classList.contains('syncing');
-        if (!ownPush) hideSync();
-      }
+  } else if (s.status === 'done') {
+    // own-push done right before the reload — stay hidden, don't re-show
+    let ownDoneAt = null;
+    try { ownDoneAt = localStorage.getItem('sync-own-done-at'); } catch (e) {}
+    if (ownDoneAt && s.at === ownDoneAt) {
+      try { localStorage.removeItem('sync-own-done-at'); } catch (e) {}
+      const ownPush = document.body.classList.contains('syncing');
+      if (!ownPush) hideSync();
+      refreshFromRemote();
+      return;
+    }
+    if (lastSyncDoneAt !== s.at) {
+      lastSyncDoneAt = s.at;
+      showSync('done');
+      setTimeout(hideSync, 4000);
+      refreshFromRemote();
+    } else {
+      // already shown — badge hides
+      const ownPush2 = document.body.classList.contains('syncing');
+      if (!ownPush2) hideSync();
+    }
     } else if (s.status === 'error') {
       showSync('error');
       setTimeout(hideSync, 6000);
