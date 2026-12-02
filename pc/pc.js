@@ -268,6 +268,34 @@
     } else log(`Erreur: ${d.error || 'inconnu'}`);
   });
 
+  $('deleteMonthBtn').addEventListener('click', async () => {
+    if (!currentMonth) { log('Aucun mois sélectionné'); return; }
+    const n = (state.data[currentMonth]?.photos || []).length;
+    const label = monthLabel(currentMonth);
+    if (!confirm(`Supprimer le mois ${label} ?
+${n} photo(s) + l'ordre — tout sera effacé définitivement. 
+
+Appuyer sur OK pour supprimer.`)) return;
+    setSync('syncing');
+    log(`Suppression du mois ${label}…`);
+    const r = await fetch('/api/delete-month', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ month: currentMonth }),
+    });
+    const d = await r.json();
+    if (r.ok) {
+      log(`Mois ${label} supprimé ✓ (${d.git_ok ? 'poussé ✓' : 'push — voir journal'})`);
+      setSync(d.git_ok ? 'ok' : 'error');
+      currentMonth = null;
+      await fetchMonths();
+      if (currentMonth === null && state.months.length) { currentMonth = state.months[0]; monthSelect.value = currentMonth; }
+      renderGrid();
+    } else {
+      setSync('error');
+      log(`Erreur: ${d.error || 'inconnu'}`);
+    }
+  });
+
   $('saveLayoutBtn').addEventListener('click', () => {
     if (!currentMonth) return;
     const layout = state.data[currentMonth]?.layout;

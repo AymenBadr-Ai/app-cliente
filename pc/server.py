@@ -224,6 +224,23 @@ def api_new_month(month):
                  "git_ok": git_ok, "git_log": git_log}
 
 
+def api_delete_month(month):
+    if not MONTH_RE.match(month or ""):
+        return 400, {"error": "Mois invalide (format YYYY-MM)"}
+    month_dir = PHOTOS_DIR / month
+    layout = load_layout()
+    if not month_dir.is_dir() and month not in layout:
+        return 404, {"error": "Mois introuvable"}
+    shutil.rmtree(month_dir, ignore_errors=True)
+    if month in layout:
+        del layout[month]
+        save_layout(layout)
+    ok, manifest_log = rebuild_manifest()
+    git_ok, git_log = git_commit_push(f"pc app: suppression mois {month}")
+    return 200, {"deleted_month": month, "manifest_ok": ok, "manifest_log": manifest_log,
+                 "git_ok": git_ok, "git_log": git_log}
+
+
 def api_delete_photo(month, photo_id):
     if not MONTH_RE.match(month or "") or not isinstance(photo_id, str):
         return 400, {"error": "Paramètres invalides"}
@@ -363,6 +380,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*api_upload(month, body.get("file", {})))
         if path == "/api/new-month":
             return self._send(*api_new_month(body.get("month", "")))
+        if path == "/api/delete-month":
+            return self._send(*api_delete_month(body.get("month", "")))
         if path == "/api/delete-photo":
             return self._send(*api_delete_photo(body.get("month", ""), body.get("id", "")))
         if path == "/api/layout":
