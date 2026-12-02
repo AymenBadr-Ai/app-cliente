@@ -870,7 +870,6 @@ function init() {
 
   monthFilterMenu.hidden = true;
   downloadMenu.hidden = true;
-  wireLangButton();
   applyStaticI18n();
 
   // test/demo hook: open directly in manage mode via #manage
@@ -957,12 +956,8 @@ function applyStaticI18n() {
   if (langCode) langCode.textContent = cur === 'ar' ? 'ع' : cur.toUpperCase();
 }
 
-// wire the language button — cycles ar -> fr -> en
-function wireLangButton() {
-  const btn = document.getElementById('langBtn');
-  if (!btn) return;
-  btn.addEventListener('click', () => { window.I18N.nextLang(); });
-}
+// wire the language button — done in js/i18n.js at parse time (before app.js)
+// so the button responds on first tap even on a slow phone connection
 
 // re-apply everything when the language changes
 window.addEventListener('langchange', () => {

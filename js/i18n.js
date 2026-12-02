@@ -198,4 +198,16 @@
   // apply on load so the HTML doesn't flash French
   applyDocMeta();
   window.I18N = { t, monthLabel, monthFileSlug, setLang, nextLang, getLang, LANGS, langName, currentLang: current };
+
+  // wire the language button IMMEDIATELY — even if app.js hasn't loaded yet
+  // (slow phone connection: the button must respond on first tap)
+  (function () {
+    var btn = document.getElementById('langBtn');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      nextLang();
+      var codeEl = document.getElementById('langCode');
+      if (codeEl) codeEl.textContent = current === 'ar' ? 'ع' : current.toUpperCase();
+    });
+  })();
 })();
