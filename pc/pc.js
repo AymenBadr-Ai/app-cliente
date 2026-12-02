@@ -68,9 +68,10 @@
   function renderToken() {
     const t = state.token;
     if (!t) { tokenBadge.textContent = 'Token —'; tokenBadge.className = 'token-badge'; return; }
+    const color = t.status === 'ok' ? 'ok' : t.status === 'expired' ? 'expired' : 'warning';
     tokenBadge.textContent = `Token: ${t.message}`;
-    tokenBadge.className = 'token-badge ' + (t.status === 'ok' ? 'ok' : t.status === 'warning' ? 'warning' : t.status === 'expired' ? 'expired' : '');
-    if (t.status === 'warning' || t.status === 'expired') {
+    tokenBadge.className = `token-badge ${color}`;
+    if (t.status === 'warning' || t.status === 'expired' || t.status === 'unknown') {
       tokenBanner.hidden = false;
       tokenBannerText.textContent = t.message;
     } else {
