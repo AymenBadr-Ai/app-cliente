@@ -579,7 +579,16 @@ async function pollGitHubInstant() {
     if (!r.ok) return;
     const data = await r.json();
     if (!data || !data.sha) return;
-    if (lastLayoutSha && lastLayoutSha === data.sha) return;
+    if (!lastLayoutSha) {
+      // baseline on first poll — silent, no badge, no refresh
+      lastLayoutSha = data.sha;
+      try {
+        const content = data.content ? decodeURIComponent(escape(atob(data.content.replace(/\s+/g, '')))) : null;
+        if (content) state.repoLayout = JSON.parse(content);
+      } catch (e) { /* parse */ }
+      return;
+    }
+    if (lastLayoutSha === data.sha) return;
     lastLayoutSha = data.sha;
     if (manageMode) return;
     showSync('Synchro GitHub…');
@@ -646,13 +655,19 @@ async function pollSyncStatus() {
     if (s.status === 'syncing') {
       showSync('Synchro GitHub…');
     } else if (s.status === 'done') {
-      showSync('Synchro GitHub ✓');
       if (lastSyncDoneAt !== s.at) {
         lastSyncDoneAt = s.at;
+        showSync('Synchro GitHub ✓');
+        setTimeout(hideSync, 4000);
         refreshFromRemote();
+      } else {
+        // already shown — badge hides
+        const ownPush = document.body.classList.contains('syncing');
+        if (!ownPush) hideSync();
       }
     } else if (s.status === 'error') {
       showSync('Erreur synchro');
+      setTimeout(hideSync, 6000);
     }
   } catch (e) { /* offline */ }
 }
