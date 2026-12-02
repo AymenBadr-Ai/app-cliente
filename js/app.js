@@ -23,6 +23,15 @@ const empty = document.getElementById('empty');
 const lightbox = document.getElementById('lightbox');
 const lightboxImg = document.getElementById('lightboxImg');
 lightboxImg.addEventListener('contextmenu', (e) => e.preventDefault());
+lightboxImg.setAttribute('draggable', 'false');
+lightboxImg.addEventListener('dragstart', (e) => e.preventDefault());
+// prevent the finger from freezing/blocking the lightbox gestures on mobile
+const lightboxEl0 = document.getElementById('lightbox');
+if (lightboxEl0) {
+  lightboxEl0.addEventListener('touchstart', (e) => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); }, { passive: false });
+  lightboxEl0.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  lightboxEl0.addEventListener('pointerdown', (e) => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
+}
 const lightboxCaption = document.getElementById('lightboxCaption');
 const monthFilterBtn = document.getElementById('monthFilterBtn');
 const monthFilterMenu = document.getElementById('monthFilterMenu');
@@ -779,16 +788,29 @@ async function downloadSelectedMonths() {
 // ===== lightbox =====
 function openLightbox(p) {
   currentPhoto = p;
-  lightboxImg.src = p.src;
-  lightboxImg.alt = p.id;
+  const img = lightboxImg;
+  // reset the fade state — image hidden until it loads
+  img.classList.remove('loaded');
+  img.onload = () => img.classList.add('loaded');
+  img.onerror = () => img.classList.add('loaded'); // show even on error so the UI never freezes
+  img.src = p.src;
+  if (img.complete && img.naturalWidth > 0) img.classList.add('loaded');
+  img.alt = p.id;
   lightboxCaption.textContent = p.caption || `${monthLabel(p.month)} · ${fileNameFromId(p.id)}`;
   lightbox.style.display = 'flex';
+  // force reflow so the transition plays
+  void lightbox.offsetWidth;
+  lightbox.classList.add('open');
   document.body.style.overflow = 'hidden';
 }
 function closeLightbox() {
-  lightbox.style.display = 'none';
+  lightbox.classList.remove('open');
   document.body.style.overflow = '';
   currentPhoto = null;
+  // keep the overlay mounted for the fade-out, then hide
+  setTimeout(() => {
+    if (!lightbox.classList.contains('open')) lightbox.style.display = 'none';
+  }, 300);
 }
 
 // ===== filters =====
