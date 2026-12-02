@@ -426,7 +426,7 @@ body.manage-mode { padding-bottom: 92px; }
 .settings-note { font-size: 11px; color: #5B6470; margin: 12px 0 0; line-height: 1.4; }
 
 /* ===== drag-by-finger manage mode ===== */
-.grid-item.manage { touch-action: none; -webkit-user-select: none; user-select: none; }
+.grid-item.manage { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .grid-item.dragging { opacity: 0.35; }
 .drag-ghost {
   position: fixed;

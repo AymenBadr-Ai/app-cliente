@@ -261,23 +261,53 @@ function moveInWorking(month, photoId, targetSlot) {
 
 function attachDrag(item, month, photoId, slot) {
   let ghost = null;
+  let armed = false;   // hold completed — the finger can drive the drag
+  let holdTimer = null;
   let moved = false;
   let targetEl = null;
   let startX = 0;
   let startY = 0;
+  let startPointerId = null;
 
   const clearTargets = () => grid.querySelectorAll('.drop-target').forEach(el => el.classList.remove('drop-target'));
 
+  const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+
+  const finish = () => {
+    // teardown, no swap — used for aborts and quick swipes
+    const g = ghost;
+    ghost = null; armed = false; moved = false;
+    if (g) g.remove();
+    item.classList.remove('dragging');
+    clearTargets();
+    item.style.touchAction = '';
+  };
+
   const onDown = (e) => {
     if (e.button !== undefined && e.button !== 0) return;
-    e.preventDefault();
+    // no preventDefault — a quick swipe must stay a page scroll
     startX = e.clientX; startY = e.clientY;
-    moved = false; targetEl = null; ghost = null;
-    try { item.setPointerCapture(e.pointerId); } catch (_) {}
+    startPointerId = e.pointerId;
+    moved = false; targetEl = null; ghost = null; armed = false;
+    // hold half a second before the finger drives the drag —
+    // a quick swipe lets the browser scroll the page instead
+    holdTimer = setTimeout(() => {
+      holdTimer = null;
+      armed = true;
+      try { item.setPointerCapture(startPointerId); } catch (_) {}
+      // finger is stationary — the browser has not chosen a pan direction yet,
+      // so freeze it: the subsequent move drives our drag, not a page scroll
+      item.style.touchAction = 'none';
+    }, 500);
   };
 
   const onMove = (e) => {
     const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (!armed) {
+      // quick swipe — cancel the hold and let the browser scroll
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearHold();
+      return;
+    }
     if (!moved && Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
     moved = true;
     if (!ghost) {
@@ -307,13 +337,15 @@ function attachDrag(item, month, photoId, slot) {
   };
 
   const onUp = () => {
+    clearHold();
+    if (!armed) {
+      // quick swipe with no hold — nothing to do; the browser handled the scroll
+      item.style.touchAction = '';
+      return;
+    }
     const g = ghost;
-    ghost = null;
-    if (g) g.remove();
-    item.classList.remove('dragging');
-    clearTargets();
     const target = targetEl;
-    targetEl = null;
+    finish();
     if (g && target) {
       const targetSlot = Number(target.dataset.slot);
       const targetPhotoId = target.dataset.photoId || null;
@@ -326,10 +358,16 @@ function attachDrag(item, month, photoId, slot) {
     }
   };
 
+  const onCancel = () => {
+    clearHold();
+    if (!armed) { item.style.touchAction = ''; return; }
+    finish();
+  };
+
   item.addEventListener('pointerdown', onDown);
   item.addEventListener('pointermove', onMove);
   item.addEventListener('pointerup', onUp);
-  item.addEventListener('pointercancel', onUp);
+  item.addEventListener('pointercancel', onCancel);
 }
 
 function enterManageMode() {
