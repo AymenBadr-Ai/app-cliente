@@ -1115,6 +1115,35 @@ function init() {
     }).catch(() => {});
   }
 
+  // force-install popup — launch the browser's own install prompt on every launch
+  maybeShowInstallPrompt();
+  // install banner (iOS / no-API fallback) — button re-tries the browser popup
+  const installBtn = document.getElementById('installBtn');
+  if (installBtn) {
+    installBtn.addEventListener('click', () => {
+      if (deferredInstall) {
+        deferredInstall.prompt().catch(() => {});
+        deferredInstall = null;
+      }
+      const banner = document.getElementById('installBanner');
+      if (banner) banner.hidden = true;
+    });
+  }
+  const installClose = document.getElementById('installClose');
+  if (installClose) {
+    installClose.addEventListener('click', () => {
+      const banner = document.getElementById('installBanner');
+      if (banner) banner.hidden = true;
+    });
+  }
+  // quit — confirm popup → re-initialize completely for the next launch
+  const quitBtn = document.getElementById('quitBtn');
+  if (quitBtn) quitBtn.addEventListener('click', openQuitPopup);
+  const quitCancel = document.getElementById('quitCancel');
+  if (quitCancel) quitCancel.addEventListener('click', closeQuitPopup);
+  const quitConfirm = document.getElementById('quitConfirm');
+  if (quitConfirm) quitConfirm.addEventListener('click', quitAndReload);
+
   pollGitHubInstant();
   setInterval(pollGitHubInstant, 4000);
   pollSyncStatus();
@@ -1149,6 +1178,8 @@ function applyStaticI18n() {
   // toolbar
   const manageBtnEl = document.getElementById('manageBtn');
   if (manageBtnEl) manageBtnEl.textContent = manageMode ? t('validate') : t('manageGrid');
+  const quitBtnEl = document.getElementById('quitBtn');
+  if (quitBtnEl) { quitBtnEl.setAttribute('aria-label', t('quit')); quitBtnEl.setAttribute('title', t('quit')); }
   const downloadBtnEl = document.getElementById('downloadBtn');
   if (downloadBtnEl) {
     // replace leading text (keep the chevron svg)
@@ -1203,6 +1234,88 @@ window.addEventListener('langchange', () => {
   applyStaticI18n();
   render();
 });
+
+// ===== force-install prompt — every launch, Android + iOS =====
+// The browser's own "Install app" popup is forced when the app is not yet
+// installed — it never appears silently by itself on slow connections.
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+});
+
+function isInstalledApp() {
+  try {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    if (window.navigator && window.navigator.standalone === true) return true; // iOS Safari
+  } catch (e) { /* ignore */ }
+  return false;
+}
+
+function maybeShowInstallPrompt() {
+  if (isInstalledApp()) return;
+  setTimeout(() => {
+    if (deferredInstall) {
+      // the browser exposes the install popup — force-launch it
+      deferredInstall.prompt().catch(() => {});
+      // consume — a consumed event cannot be re-prompted
+      deferredInstall = null;
+      return;
+    }
+    // iOS / Firefox / Safari — no install popup API — show an honest banner
+    const banner = document.getElementById('installBanner');
+    const text = document.getElementById('installText');
+    if (!banner) return;
+    if (text) text.textContent = window.I18N.t('installBanner');
+    const btn = document.getElementById('installBtn');
+    if (btn) {
+      btn.hidden = true; // iOS has no programmatic install — honest note instead
+    }
+    banner.hidden = false;
+  }, 1200);
+}
+
+// ===== quit — confirm → re-initialize completely for the next launch =====
+// On "Oui": wipe every local layout cache + the service worker + its caches,
+// then window.close() — the app tries to die so it re-downloads the latest
+// version on the next launch. Honest note: a PWA cannot reliably kill the
+// host browser on every platform, so we also reload as a fallback.
+function openQuitPopup() {
+  const overlay = document.getElementById('quitOverlay');
+  if (!overlay) return;
+  const t = (k) => window.I18N.t(k);
+  document.getElementById('quitTitle').textContent = t('quitConfirm');
+  document.getElementById('quitCancel').textContent = t('quitNo');
+  document.getElementById('quitConfirm').textContent = t('quitYes');
+  overlay.hidden = false;
+}
+
+function closeQuitPopup() {
+  const overlay = document.getElementById('quitOverlay');
+  if (overlay) overlay.hidden = true;
+}
+
+async function quitAndReload() {
+  try {
+    // 1. wipe local layout caches
+    ['grid-layout-v1', 'grid-layout-fresh-v1', 'sync-own-done-at'].forEach(k => {
+      try { localStorage.removeItem(k); } catch (e) { /* ignore */ }
+    });
+    // 2. unregister SW + delete its caches — the next launch downloads the new app
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister().catch(() => false)));
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k).catch(() => false)));
+    }
+  } catch (e) { /* best effort */ }
+  closeQuitPopup();
+  // 3. force close — then fall back to a cache-busted reload if the window stays
+  try { window.close(); } catch (e) { /* ignore */ }
+  setTimeout(() => { window.location.href = './index.html?quit=' + Date.now(); }, 120);
+}
 
 async function load() {
   let photos = window.PHOTOS;

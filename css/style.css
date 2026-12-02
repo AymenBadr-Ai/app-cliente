@@ -506,3 +506,68 @@ body.manage-mode { padding-bottom: 92px; }
 /* empty month — visible in menu but greyed + unchecked (0 photos) */
 .month-option.empty-month { opacity: 0.45; }
 .month-option.empty-month span { color: var(--text-secondary); }
+
+/* topbar quit button — power icon */
+.quit-btn { color: #FF6B6B !important; }
+.quit-btn:active { background: rgba(255,107,107,0.2); }
+
+/* quit confirmation popup */
+.quit-overlay {
+  position: fixed; inset: 0; z-index: 1200;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 6, 8, 0.72);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  padding: 20px;
+}
+.quit-overlay[hidden] { display: none; }
+.quit-dialog {
+  width: min(340px, 100%);
+  background: var(--card, #161A1D);
+  border: 1px solid var(--border, #2A2E31);
+  border-radius: 18px;
+  padding: 22px 20px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+}
+.quit-title {
+  margin: 0 0 18px;
+  font-size: 17px; font-weight: 700; color: var(--text, #fff);
+  line-height: 1.4;
+}
+.quit-actions {
+  display: flex; gap: 10px; justify-content: center;
+}
+.quit-actions .btn-small,
+.quit-actions .btn-pill {
+  min-width: 96px; padding: 11px 18px; font-size: 14px;
+}
+.quit-cancel {
+  background: rgba(255,255,255,0.08); color: var(--text, #fff);
+  border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; cursor: pointer;
+}
+.quit-confirm {
+  background: #FF6B6B; color: #1A0606; border: 0; font-weight: 800;
+}
+.quit-confirm:active { background: #ff8585; }
+
+/* force-install banner — shown on every launch when the app is not installed (Android) */
+.install-banner {
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 1150;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #14171A; color: #F5B731;
+  border: 1px solid rgba(245,183,49,0.55);
+  border-radius: 14px; padding: 12px 14px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+}
+.install-banner[hidden] { display: none; }
+.install-banner p { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.35; color: #fff; flex: 1; }
+.install-banner button {
+  flex-shrink: 0; border: 0; border-radius: 10px; cursor: pointer;
+  background: #F5B731; color: #1A1400; font-weight: 800; font-size: 13px;
+  padding: 9px 16px;
+}
+.install-banner button:active { background: #ffcc4d; }
+.install-banner-close {
+  background: transparent !important; color: rgba(255,255,255,0.6) !important;
+  font-size: 18px; padding: 4px 8px !important; font-weight: 400 !important;
+}
