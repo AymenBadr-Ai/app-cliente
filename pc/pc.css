@@ -106,3 +106,19 @@ body {
 @media (max-width: 640px) {
   .pc-top h1 { font-size: 17px; }
 }
+
+/* ===== sync badge ===== */
+.sync-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 600;
+  padding: 8px 14px; border-radius: 999px;
+  border: 1px solid var(--line); background: #101318;
+  color: var(--muted); white-space: nowrap;
+}
+.sync-badge[hidden] { display: none; }
+.sync-badge svg { width: 15px; height: 15px; }
+.sync-badge.syncing { color: var(--blue); border-color: #33517E; background: rgba(168,199,255,0.08); }
+.sync-badge.syncing svg { animation: sync-spin 1s linear infinite; }
+.sync-badge.ok { color: #7CE495; border-color: #3E5A42; background: rgba(124,228,149,0.08); }
+.sync-badge.error { color: var(--danger); border-color: #6B2A2A; background: rgba(255,122,122,0.08); }
+@keyframes sync-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

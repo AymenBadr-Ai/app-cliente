@@ -12,6 +12,8 @@
   const tokenBanner = $('tokenBanner');
   const tokenBannerText = $('tokenBannerText');
   const tokenRegen = $('tokenRegen');
+  const syncBadge = $('syncBadge');
+  const syncText = $('syncText');
 
   let state = { months: [], data: {}, token: null };
   let currentMonth = null;
@@ -22,6 +24,17 @@
     '2026-12': 'Déc 2026', '2027-01': 'Jan 2027', '2027-02': 'Fév 2027',
   };
   const monthLabel = (m) => MONTH_LABELS[m] || m;
+
+  function setSync(state, text) {
+    if (!syncBadge) return;
+    if (state === 'idle') { syncBadge.hidden = true; syncBadge.className = 'sync-badge'; return; }
+    syncBadge.hidden = false;
+    syncBadge.className = 'sync-badge ' + state;
+    syncText.textContent = text || (state === 'syncing' ? 'Sync…' : state === 'ok' ? 'Synchro ✓' : 'Erreur sync');
+    if (state === 'ok' || state === 'error') {
+      setTimeout(() => { setSync('idle'); }, 2600);
+    }
+  }
 
   function log(line) {
     const t = new Date().toLocaleTimeString('fr-FR');
@@ -160,14 +173,15 @@
   }
 
   function saveLayout(payload) {
+    setSync('syncing');
     fetch('/api/layout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ layout: payload }),
     }).then(r => r.json()).then(res => {
-      if (res.git_ok) log('Ordre sauvegardé + poussé ✓');
-      else log((res.git_log || ['Push: échec']).join(' · '));
-    }).catch(() => log('Erreur sauvegarde ordre'));
+      if (res.git_ok) { setSync('ok'); log('Ordre sauvegardé + poussé ✓'); }
+      else { setSync('error'); log((res.git_log || ['Push: échec']).join(' · ')); }
+    }).catch(() => { setSync('error'); log('Erreur sauvegarde ordre'); });
   }
 
   async function deletePhoto(pid) {
@@ -263,10 +277,17 @@
   });
 
   $('pushBtn').addEventListener('click', async () => {
+    setSync('syncing');
     log('Push GitHub…');
-    const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    const d = await r.json();
-    (d.git_log || []).forEach(l => log(l));
+    try {
+      const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const d = await r.json();
+      (d.git_log || []).forEach(l => log(l));
+      setSync(d.git_ok ? 'ok' : 'error');
+    } catch (e) {
+      setSync('error');
+      log('Erreur push: ' + e.message);
+    }
   });
 
   tokenRegen.addEventListener('click', () => {
