@@ -438,7 +438,6 @@ body.manage-mode { padding-bottom: 92px; }
   box-shadow: 0 14px 36px rgba(0,0,0,0.4);
   border-radius: 12px;
   will-change: transform;
-  transition: transform 60ms linear;
 }
 .drag-ghost img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .grid-item.drop-target,
