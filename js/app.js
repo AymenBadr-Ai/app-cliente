@@ -365,6 +365,14 @@ function validateManageMode() {
     saveLayoutLocal(layout);
   }
   render();
+  // honest state: without a token the client can never push — say so instead
+  // of showing a fake green ✓ (push happens via the desktop PC app, not the phone)
+  const cfg = getConfig();
+  if (!cfg.token) {
+    showSync('Push via app PC');
+    setTimeout(hideSync, 3500);
+    return;
+  }
   showSync('Synchro GitHub…');
   pushSyncStatus('syncing').then(() => pushLayout())
     .then(() => pushSyncStatus('done'))
