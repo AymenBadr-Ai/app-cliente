@@ -115,7 +115,12 @@ function fileNameFromId(id) {
 }
 
 function getMonthOptions() {
-  return [...new Set(state.photos.map(p => p.month))].sort().reverse();
+  const set = new Set([
+    ...state.photos.map(p => p.month),
+    ...Object.keys(state.repoLayout || {}),
+    ...Object.keys(state.localLayout || {}),
+  ]);
+  return [...set].sort().reverse();
 }
 
 function labelForMonths() {
@@ -160,7 +165,6 @@ function render() {
     if (small) small.textContent = `${n} photo${n === 1 ? '' : 's'}`;
     c.parentElement.classList.toggle('empty-month', n === 0);
     c.parentElement.style.display = 'flex';
-    c.checked = n > 0 ? c.checked : false;
   });
 
   monthFilterLabel.textContent = labelForMonths();
@@ -608,7 +612,9 @@ function init() {
   state.localLayout = loadLayout();
 
   const months = getMonthOptions();
-  state.months = new Set(months);
+  const counts = {};
+  state.photos.forEach(p => { counts[p.month] = (counts[p.month] || 0) + 1; });
+  state.months = new Set(months.filter(m => (counts[m] || 0) > 0));
 
   // remove static hardcoded month checkboxes (keep monthAll + divider)
   monthFilterMenu.querySelectorAll('.month-filter-option').forEach(el => {

@@ -233,7 +233,11 @@ def api_new_month(month):
         return 400, {"error": "Mois invalide (format YYYY-MM)"}
     month_dir = PHOTOS_DIR / month
     month_dir.mkdir(parents=True, exist_ok=True)
-    # empty grid: add an empty placeholder entry? No — empty month = no photos, just layout default
+    # add an empty 15-slot layout entry so the app can list the month (grey, unchecked)
+    layout = load_layout()
+    if month not in layout:
+        layout[month] = [None] * 15
+        save_layout(layout)
     ok, manifest_log = rebuild_manifest()
     git_ok, git_log = git_commit_push(f"pc app: nouveau mois {month}")
     return 200, {"month": month, "manifest_ok": ok, "manifest_log": manifest_log,
