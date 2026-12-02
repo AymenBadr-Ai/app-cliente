@@ -1139,6 +1139,9 @@ function init() {
   // quit — confirm popup → re-initialize completely for the next launch
   const quitBtn = document.getElementById('quitBtn');
   if (quitBtn) quitBtn.addEventListener('click', openQuitPopup);
+  // back button — same flow (kill the app, re-download new version next launch)
+  const backBtn = document.querySelector('.back-btn');
+  if (backBtn) backBtn.addEventListener('click', openQuitPopup);
   const quitCancel = document.getElementById('quitCancel');
   if (quitCancel) quitCancel.addEventListener('click', closeQuitPopup);
   const quitConfirm = document.getElementById('quitConfirm');
@@ -1296,25 +1299,30 @@ function closeQuitPopup() {
 }
 
 async function quitAndReload() {
-  try {
-    // 1. wipe local layout caches
-    ['grid-layout-v1', 'grid-layout-fresh-v1', 'sync-own-done-at'].forEach(k => {
-      try { localStorage.removeItem(k); } catch (e) { /* ignore */ }
-    });
-    // 2. unregister SW + delete its caches — the next launch downloads the new app
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.unregister().catch(() => false)));
-    }
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map(k => caches.delete(k).catch(() => false)));
-    }
-  } catch (e) { /* best effort */ }
   closeQuitPopup();
-  // 3. force close — then fall back to a cache-busted reload if the window stays
+  // 1. wipe local layout caches — synchronous, never blocks the close
+  ['grid-layout-v1', 'grid-layout-fresh-v1', 'sync-own-done-at'].forEach(k => {
+    try { localStorage.removeItem(k); } catch (e) { /* ignore */ }
+  });
+  // 2. kill the app — browser may or may not close (iOS Safari can't)
   try { window.close(); } catch (e) { /* ignore */ }
-  setTimeout(() => { window.location.href = './index.html?quit=' + Date.now(); }, 120);
+  // 3. fallback — reload cache-busted so the next launch re-downloads the new version.
+  //    SW unregister + cache delete fire in the background — they must never block
+  //    the close/reload (an awaited SW unregister can hang on iOS Safari).
+  setTimeout(() => { window.location.replace('./index.html?quit=' + Date.now()); }, 80);
+  // 4. background cleanup — best effort, non-blocking
+  (async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister().catch(() => false)));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k).catch(() => false)));
+      }
+    } catch (e) { /* best effort */ }
+  })();
 }
 
 async function load() {
