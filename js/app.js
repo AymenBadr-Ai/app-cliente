@@ -1,6 +1,7 @@
 /* المنصوري للذهب والمجوهرات — Instagram profile PWA */
 
 const LS_LAYOUT = 'grid-layout-v1';
+const LS_FRESH = 'grid-layout-fresh-v1';
 const CFG_KEY = 'app-config';
 
 // ===== state =====
@@ -9,6 +10,7 @@ const state = {
   months: new Set(),
   localLayout: {},
   repoLayout: {},
+  justValidated: false, // local layout shown instantly after the phone validates a move
 };
 let manageMode = false;
 let workingLayout = null; // staged layout while in manage mode (not saved until Validé)
@@ -86,6 +88,15 @@ function defaultLayoutFor(photos) {
 }
 
 function effectiveLayout(month, photos) {
+  // right after the phone validates a drag: show the new order instantly,
+  // even if the GitHub sync hasn't landed yet
+  if (state.justValidated) {
+    const local = state.localLayout[month];
+    if (Array.isArray(local) && local.length === 15) {
+      const ids = new Set(photos.map(p => p.id));
+      return local.map(id => (id && ids.has(id)) ? id : null);
+    }
+  }
   const repo = state.repoLayout[month];
   if (Array.isArray(repo) && repo.length === 15) {
     const ids = new Set(photos.map(p => p.id));
@@ -381,8 +392,10 @@ function validateManageMode() {
   if (layout) {
     state.localLayout = layout;
     saveLayoutLocal(layout);
+    state.justValidated = true;   // instant: show the new order now, before the sync lands
+    saveFresh(true);
   }
-  render();
+  render();   // instant grid update — no waiting for the sync
   // honest state: without a token the client can never push — say so instead
   // of showing a fake green ✓ (push happens via the desktop PC app, not the phone)
   const cfg = getConfig();
@@ -394,7 +407,16 @@ function validateManageMode() {
   showSync('Synchro GitHub…');
   pushSyncStatus('syncing').then(() => pushLayout())
     .then(() => pushSyncStatus('done'))
-    .then(() => { showSync('Synchro GitHub ✓'); setTimeout(hideSync, 2500); })
+    .then(() => {
+      state.justValidated = false;
+      saveFresh(false);
+      showSync('Synchro GitHub ✓');
+      setTimeout(() => {
+        hideSync();
+        // full refresh — the repo layout (≡ what the phone just staged) becomes truth
+        window.location.reload();
+      }, 1500);
+    })
     .catch(() => {
       pushSyncStatus('error').catch(() => {});
       showSync('Erreur synchro');
@@ -654,6 +676,8 @@ async function refreshFromRemote() {
       if (JSON.stringify(state.localLayout) === JSON.stringify(remoteLayout)) {
         state.localLayout = {};
         saveLayoutLocal({});
+        state.justValidated = false;
+        saveFresh(false);
       }
     }
     const r2 = await fetch('photos.json?t=' + Date.now(), { cache: 'no-store' });
@@ -699,8 +723,16 @@ async function pollSyncStatus() {
 }
 
 // ===== init =====
+function loadFresh() {
+  try { return localStorage.getItem(LS_FRESH) === '1'; } catch (e) { return false; }
+}
+function saveFresh(v) {
+  try { v ? localStorage.setItem(LS_FRESH, '1') : localStorage.removeItem(LS_FRESH); } catch (e) { /* ignore */ }
+}
+
 function init() {
   state.localLayout = loadLayout();
+  state.justValidated = loadFresh();
 
   const months = getMonthOptions();
   const counts = {};
