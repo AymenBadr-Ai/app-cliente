@@ -2,7 +2,7 @@
    photos.json and selected.json are network-first (always fresh),
    everything else is cache-first. */
 
-const CACHE = 'mansori-v21';
+const CACHE = 'mansori-v22';
 const SHELL = [
   './',
   './index.html',
@@ -16,6 +16,9 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/icon-180.png',
   './icons/favicon-32.png',
+  './icons/sync-progress.png',
+  './icons/sync-done.png',
+  './icons/sync-error.png',
 ];
 
 self.addEventListener('install', (e) => {
