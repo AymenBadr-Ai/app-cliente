@@ -779,16 +779,22 @@ function init() {
   });
 
   if ('serviceWorker' in navigator) {
+    // reload the page once a new SW takes control — no manual load needed.
+    // controllerchange is the reliable signal (updatefound may fire before we attach).
+    let __swReloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (__swReloading) return;
+      __swReloading = true;
+      window.location.reload();
+    });
     navigator.serviceWorker.register('service-worker.js').then((reg) => {
-      // auto-reload once when a new version activates — no manual load needed
-      reg.addEventListener('updatefound', () => {
-        const newWorker = reg.installing;
-        if (!newWorker) return;
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'activated' && navigator.serviceWorker.controller) {
-            window.location.reload();
-          }
-        });
+      // background timers are frozen by the browser — check for a new SW
+      // the moment the user brings the app back to the foreground
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => {});
+          refreshFromRemote();
+        }
       });
     }).catch(() => {});
   }
