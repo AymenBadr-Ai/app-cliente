@@ -131,6 +131,24 @@ function visiblePhotos() {
 }
 
 
+// ===== compact grid plan (client app) =====
+// Slots fill bottom-up: slot 1 = bottom-right, slot 15 = top-left.
+// Render only rows that contain photos (full rows) + the LAST partial row
+// (photos + black "processing" placeholders to complete the row).
+// If the layout is NOT contiguous (empty rows between filled rows), show all 15 slots.
+function monthGridPlan(slots) {
+  const filledIdx = [];
+  slots.forEach((id, i) => { if (id) filledIdx.push(i); });
+  if (filledIdx.length === 0) return { empty: true };
+  const maxFilled = Math.floor(Math.max(...filledIdx) / 3);
+  const rowCount = maxFilled + 1;
+  for (let r = 0; r <= maxFilled; r++) {
+    const hasPhoto = slots.slice(r * 3, r * 3 + 3).some(id => id);
+    if (!hasPhoto) return { mode: 'full', rowCount: 5 };
+  }
+  return { mode: 'rows', rowCount };
+}
+
 function render() {
   const counts = {};
   state.photos.forEach(p => { counts[p.month] = (counts[p.month] || 0) + 1; });
@@ -138,8 +156,11 @@ function render() {
     const span = c.parentElement.querySelector('span');
     const small = c.parentElement.querySelector('small');
     if (span) span.textContent = monthLabel(c.value);
-    if (small) small.textContent = `${counts[c.value] || 0} photo${counts[c.value] === 1 ? '' : 's'}`;
-    c.parentElement.style.display = counts[c.value] ? 'flex' : 'none';
+    const n = counts[c.value] || 0;
+    if (small) small.textContent = `${n} photo${n === 1 ? '' : 's'}`;
+    c.parentElement.classList.toggle('empty-month', n === 0);
+    c.parentElement.style.display = 'flex';
+    c.checked = n > 0 ? c.checked : false;
   });
 
   monthFilterLabel.textContent = labelForMonths();
@@ -155,10 +176,21 @@ function render() {
     const photos = monthPhotos(month);
     if (photos.length === 0) return;
     const slots = displayedLayout(month, photos);
+    const plan = monthGridPlan(slots);
+    if (plan.empty) return;
+
+    const rowCount = plan.rowCount;
+    const fullMode = plan.mode === 'full';
+    const maxFilledRowIdx = rowCount - 1;
 
     for (let n = 1; n <= 15; n++) {
+      const rowIndex = Math.floor((n - 1) / 3);
       const pos = gridPosition(n);
-      const blockRow = blockOffset + pos.row;
+      const blockRow = blockOffset + rowCount - rowIndex;
+      const blockCol = pos.col;
+
+      if (!fullMode && rowIndex > maxFilledRowIdx) continue;
+
       const id = slots[n - 1];
       const photo = id ? photos.find(p => p.id === id) : null;
 
@@ -166,7 +198,7 @@ function render() {
         const item = document.createElement('div');
         item.className = 'grid-item' + (manageMode ? ' manage' : '');
         item.style.gridRow = blockRow;
-        item.style.gridColumn = pos.col;
+        item.style.gridColumn = blockCol;
         item.dataset.slot = n;
         item.dataset.photoId = photo.id;
         item.dataset.month = month;
@@ -182,14 +214,14 @@ function render() {
         const slot = document.createElement('div');
         slot.className = 'slot-empty' + (manageMode ? ' manage' : '');
         slot.style.gridRow = blockRow;
-        slot.style.gridColumn = pos.col;
+        slot.style.gridColumn = blockCol;
         slot.dataset.slot = n;
         slot.dataset.month = month;
         slot.innerHTML = `<div class="slot-empty-ring"></div><span>${manageMode ? `Slot ${n}` : 'Progress…'}</span>`;
         grid.appendChild(slot);
       }
     }
-    blockOffset += 5;
+    blockOffset += rowCount;
   });
 
 }

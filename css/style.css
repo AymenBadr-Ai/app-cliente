@@ -445,3 +445,7 @@ body.manage-mode { padding-bottom: 92px; }
   outline-offset: -3px;
   background: rgba(245,183,49,0.10);
 }
+
+/* empty month — visible in menu but greyed + unchecked (0 photos) */
+.month-option.empty-month { opacity: 0.45; }
+.month-option.empty-month span { color: var(--text-secondary); }
