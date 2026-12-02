@@ -187,5 +187,12 @@
     "src": "photos/2026-10/photo-15.jpg",
     "caption": "",
     "carousel": true
+  },
+  {
+    "id": "2026-12/photo-01.jpg",
+    "month": "2026-12",
+    "src": "photos/2026-12/photo-01.jpg",
+    "caption": "",
+    "carousel": false
   }
 ]
