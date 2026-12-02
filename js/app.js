@@ -208,7 +208,7 @@ function render() {
         item.dataset.slot = n;
         item.dataset.photoId = photo.id;
         item.dataset.month = month;
-        item.innerHTML = `<img src="${photo.src}" alt="${fileNameFromId(photo.id)}" loading="lazy" draggable="false">${photo.carousel ? `<span class="grid-badge badge-carousel">${CAROUSEL_ICON}</span>` : ''}${manageMode ? `<span class="slot-badge">${n}</span>` : ''}`;
+        item.innerHTML = `<img src="${photo.src}" alt="${fileNameFromId(photo.id)}" loading="lazy" draggable="false">${photo.carousel ? `<span class="grid-badge badge-carousel">${CAROUSEL_ICON}</span>` : ''}${manageMode ? `<span class="slot-badge">${n}</span><span class="drag-handle" title="Glisser pour déplacer">⠿</span>` : ''}`;
 
         if (manageMode) {
           attachDrag(item, month, photo.id, n);
@@ -262,9 +262,10 @@ function moveInWorking(month, photoId, targetSlot) {
 }
 
 function attachDrag(item, month, photoId, slot) {
+  const handle = item.querySelector('.drag-handle');
+  if (!handle) return;
+
   let ghost = null;
-  let armed = false;   // hold completed — the finger can drive the drag
-  let holdTimer = null;
   let moved = false;
   let targetEl = null;
   let startX = 0;
@@ -273,48 +274,25 @@ function attachDrag(item, month, photoId, slot) {
 
   const clearTargets = () => grid.querySelectorAll('.drop-target').forEach(el => el.classList.remove('drop-target'));
 
-  const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-
-  const finish = () => {
-    // teardown, no swap — used for aborts and quick swipes
-    const g = ghost;
-    ghost = null; armed = false; moved = false;
-    if (g) g.remove();
-    item.classList.remove('dragging');
-    clearTargets();
-    item.style.touchAction = '';
-  };
-
   const onDown = (e) => {
     if (e.button !== undefined && e.button !== 0) return;
-    // no preventDefault — a quick swipe must stay a page scroll
+    // the handle is small and dedicated — nothing else scrolls through it.
+    e.preventDefault();
     startX = e.clientX; startY = e.clientY;
     startPointerId = e.pointerId;
-    moved = false; targetEl = null; ghost = null; armed = false;
-    // hold 0.08s before the finger drives the drag —
-    // any visible movement cancels the hold and lets the browser scroll
-    holdTimer = setTimeout(() => {
-      holdTimer = null;
-      armed = true;
-      try { item.setPointerCapture(startPointerId); } catch (_) {}
-      // finger is stationary — the browser has not chosen a pan direction yet,
-      // so freeze it: the subsequent move drives our drag, not a page scroll
-      item.style.touchAction = 'none';
-    }, 80);
+    moved = false; targetEl = null; ghost = null;
+    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
   };
 
   const onMove = (e) => {
     const dx = e.clientX - startX, dy = e.clientY - startY;
-    if (!armed) {
-      // quick swipe — cancel the hold and let the browser scroll
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) clearHold();
-      return;
-    }
-    if (!moved && Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+    if (!moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
     moved = true;
     if (!ghost) {
       const rect = item.getBoundingClientRect();
       ghost = item.cloneNode(true);
+      const ghostHandle = ghost.querySelector('.drag-handle');
+      if (ghostHandle) ghostHandle.remove();
       ghost.className = 'drag-ghost';
       ghost.style.width = rect.width + 'px';
       ghost.style.height = rect.height + 'px';
@@ -338,13 +316,16 @@ function attachDrag(item, month, photoId, slot) {
     }
   };
 
+  const finish = () => {
+    const g = ghost;
+    ghost = null;
+    if (g) g.remove();
+    item.classList.remove('dragging');
+    clearTargets();
+    try { handle.releasePointerCapture(startPointerId); } catch (_) {}
+  };
+
   const onUp = () => {
-    clearHold();
-    if (!armed) {
-      // quick swipe with no hold — nothing to do; the browser handled the scroll
-      item.style.touchAction = '';
-      return;
-    }
     const g = ghost;
     const target = targetEl;
     finish();
@@ -360,17 +341,13 @@ function attachDrag(item, month, photoId, slot) {
     }
   };
 
-  const onCancel = () => {
-    clearHold();
-    if (!armed) { item.style.touchAction = ''; return; }
-    finish();
-  };
+  const onCancel = () => { finish(); };
 
-  item.addEventListener('contextmenu', (e) => e.preventDefault());
-  item.addEventListener('pointerdown', onDown);
-  item.addEventListener('pointermove', onMove);
-  item.addEventListener('pointerup', onUp);
-  item.addEventListener('pointercancel', onCancel);
+  handle.addEventListener('contextmenu', (e) => e.preventDefault());
+  handle.addEventListener('pointerdown', onDown);
+  handle.addEventListener('pointermove', onMove);
+  handle.addEventListener('pointerup', onUp);
+  handle.addEventListener('pointercancel', onCancel);
 }
 
 function enterManageMode() {

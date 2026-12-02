@@ -428,7 +428,26 @@ body.manage-mode { padding-bottom: 92px; }
 .settings-note { font-size: 11px; color: #5B6470; margin: 12px 0 0; line-height: 1.4; }
 
 /* ===== drag-by-finger manage mode ===== */
-.grid-item.manage { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.grid-item.manage { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* dedicated drag handle — the whole photo scrolls/taps normally;
+   only the small handle is draggable (touch-action: none) */
+.drag-handle {
+  position: absolute; top: 6px; right: 6px;
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 12, 14, 0.82);
+  border: 1.5px solid rgba(245, 183, 49, 0.65);
+  border-radius: 9px;
+  color: #F5B731;
+  font-size: 20px; line-height: 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  z-index: 5;
+}
+.drag-handle:active { cursor: grabbing; background: rgba(245, 183, 49, 0.35); color: #fff; }
 .grid-item.dragging { opacity: 0.35; }
 .drag-ghost {
   position: fixed;
