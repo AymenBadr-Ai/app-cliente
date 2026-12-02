@@ -395,19 +395,26 @@ function validateManageMode() {
   pushSyncStatus('syncing').then(() => pushLayout())
     .then(() => pushSyncStatus('done'))
     .then((donePayload) => {
-      state.justValidated = false;
-      saveFresh(false);
+      // keep justValidated=true (and LS_FRESH=1) through the reload —
+      // the repo layout lags ~1-2 min behind the push, so the staged
+      // layout must stay visible until the remote catches up
       showSync('done');
       setTimeout(() => {
         hideSync();
         // remember the done-time so the post-reload poll doesn't pop the badge again
         try { localStorage.setItem('sync-own-done-at', String(donePayload && donePayload.at || '')); } catch (e) {}
-        // full refresh — the repo layout (≡ what the phone just staged) becomes truth
+        // full refresh — the repo layout (≡ what the phone just staged) becomes truth once it catches up
         window.location.reload();
       }, 1500);
     })
     .catch(() => {
       pushSyncStatus('error').catch(() => {});
+      // push failed — the staged layout never made it to the repo — drop the fresh flag
+      // (and the local override) so the grid reflects the real repo layout
+      state.justValidated = false;
+      saveFresh(false);
+      state.localLayout = JSON.parse(JSON.stringify(state.repoLayout));
+      saveLayoutLocal(state.localLayout);
       showSync('error');
       setTimeout(hideSync, 4000);
     });
