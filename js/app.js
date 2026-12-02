@@ -16,9 +16,11 @@ let currentPhoto = null; // {month, photoId|null, slot}
 
 // ===== elements =====
 const grid = document.getElementById('grid');
+grid.addEventListener('contextmenu', (e) => e.preventDefault());
 const empty = document.getElementById('empty');
 const lightbox = document.getElementById('lightbox');
 const lightboxImg = document.getElementById('lightboxImg');
+lightboxImg.addEventListener('contextmenu', (e) => e.preventDefault());
 const lightboxCaption = document.getElementById('lightboxCaption');
 const monthFilterBtn = document.getElementById('monthFilterBtn');
 const monthFilterMenu = document.getElementById('monthFilterMenu');

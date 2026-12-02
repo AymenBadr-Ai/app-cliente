@@ -256,6 +256,8 @@ body {
   display: grid; grid-template-columns: repeat(3, 1fr);
   gap: 2px; padding: 2px 2px 12px;
 }
+img { -webkit-touch-callout: none; }
+
 .grid-item {
   position: relative; aspect-ratio: 4 / 5; overflow: hidden; cursor: pointer;
   background: #14171B;
