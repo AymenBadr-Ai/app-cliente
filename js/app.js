@@ -25,13 +25,121 @@ const lightboxImg = document.getElementById('lightboxImg');
 lightboxImg.addEventListener('contextmenu', (e) => e.preventDefault());
 lightboxImg.setAttribute('draggable', 'false');
 lightboxImg.addEventListener('dragstart', (e) => e.preventDefault());
-// prevent the finger from freezing/blocking the lightbox gestures on mobile
-const lightboxEl0 = document.getElementById('lightbox');
-if (lightboxEl0) {
-  lightboxEl0.addEventListener('touchstart', (e) => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); }, { passive: false });
-  lightboxEl0.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-  lightboxEl0.addEventListener('pointerdown', (e) => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
+
+// ===== photo zoom (pinch / drag / double-tap / wheel) =====
+let photoZoom = 1;
+let photoPan = { x: 0, y: 0 };
+const ZMIN = 1, ZMAX = 5;
+
+function clampPhotoPan() {
+  if (photoZoom <= 1) { photoPan.x = 0; photoPan.y = 0; return; }
+  const maxX = Math.max(0, (lightboxImg.clientWidth * photoZoom - lightboxImg.clientWidth) / 2);
+  const maxY = Math.max(0, (lightboxImg.clientHeight * photoZoom - lightboxImg.clientHeight) / 2);
+  photoPan.x = Math.min(maxX, Math.max(-maxX, photoPan.x));
+  photoPan.y = Math.min(maxY, Math.max(-maxY, photoPan.y));
 }
+
+function applyPhotoZoom(animate) {
+  clampPhotoPan();
+  lightboxImg.style.transition = animate ? 'transform 0.25s ease-out' : 'none';
+  lightboxImg.style.transform = `translate(${photoPan.x}px, ${photoPan.y}px) scale(${photoZoom})`;
+  lightboxImg.style.cursor = photoZoom > 1 ? 'grab' : 'zoom-in';
+}
+
+function resetPhotoZoom(animate) {
+  photoZoom = 1; photoPan = { x: 0, y: 0 };
+  applyPhotoZoom(!!animate);
+}
+
+function clampZoom(z) { return Math.min(ZMAX, Math.max(ZMIN, z)); }
+
+// --- pinch (2 fingers) ---
+let pinchStart = null;
+lightboxEl0 = lightbox;
+lightboxEl0.addEventListener('touchstart', (e) => {
+  if (e.target !== lightboxImg) return;
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const [a, b] = e.touches;
+    pinchStart = { dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), zoom: photoZoom };
+  } else if (e.touches.length === 1 && photoZoom > 1) {
+    // single-finger pan while zoomed
+    e.preventDefault();
+    photoPanStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, px: photoPan.x, py: photoPan.y };
+  }
+}, { passive: false });
+lightboxEl0.addEventListener('touchmove', (e) => {
+  if (e.target !== lightboxImg) return;
+  if (e.touches.length === 2 && pinchStart) {
+    e.preventDefault();
+    const [a, b] = e.touches;
+    const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    photoZoom = clampZoom(pinchStart.zoom * d / pinchStart.dist);
+    applyPhotoZoom(false);
+  } else if (e.touches.length === 1 && photoPanStart) {
+    e.preventDefault();
+    photoPan.x = photoPanStart.px + (e.touches[0].clientX - photoPanStart.x);
+    photoPan.y = photoPanStart.py + (e.touches[0].clientY - photoPanStart.y);
+    applyPhotoZoom(false);
+  }
+}, { passive: false });
+lightboxEl0.addEventListener('touchend', (e) => {
+  if (e.touches.length < 2) pinchStart = null;
+  if (e.touches.length === 0) {
+    photoPanStart = null;
+    if (photoZoom <= 1.05) photoZoom = 1; // snap back to natural
+    applyPhotoZoom(true);
+  }
+});
+
+// --- double-tap to toggle zoom ---
+let lastTap = 0;
+lightboxEl0.addEventListener('touchend', (e) => {
+  if (e.target !== lightboxImg) return;
+  if (e.touches.length) return;
+  const now = Date.now();
+  if (now - lastTap < 350) {
+    e.preventDefault();
+    if (photoZoom > 1.2) {
+      resetPhotoZoom(true);
+    } else {
+      photoZoom = 2.5;
+      applyPhotoZoom(true);
+    }
+    lastTap = 0; // consume double-tap so a triple-tap doesn't re-trigger
+    return;
+  }
+  lastTap = now;
+}, { passive: false });
+
+// --- mouse: drag to pan + wheel zoom (desktop) ---
+let mousePan = null;
+lightboxEl0.addEventListener('pointerdown', (e) => {
+  if (e.target !== lightboxImg) return;
+  if (e.pointerType === 'mouse') {
+    mousePan = { x: e.clientX, y: e.clientY, px: photoPan.x, py: photoPan.y };
+    lightboxImg.style.transition = 'none';
+  }
+});
+lightboxEl0.addEventListener('pointermove', (e) => {
+  if (e.target !== lightboxImg || !mousePan) return;
+  photoPan.x = mousePan.px + (e.clientX - mousePan.x);
+  photoPan.y = mousePan.py + (e.clientY - mousePan.y);
+  applyPhotoZoom(false);
+});
+lightboxEl0.addEventListener('pointerup', () => {
+  if (mousePan) {
+    mousePan = null;
+    applyPhotoZoom(true);
+  }
+});
+lightboxEl0.addEventListener('wheel', (e) => {
+  if (e.target !== lightboxImg) return;
+  e.preventDefault();
+  photoZoom = clampZoom(photoZoom * (e.deltaY > 0 ? 0.9 : 1.1));
+  applyPhotoZoom(false);
+}, { passive: false });
+
 const lightboxCaption = document.getElementById('lightboxCaption');
 const monthFilterBtn = document.getElementById('monthFilterBtn');
 const monthFilterMenu = document.getElementById('monthFilterMenu');
@@ -366,6 +474,12 @@ function render() {
           attachDrag(item, month, photo.id, n);
         } else {
           item.addEventListener('click', () => openLightbox(photo));
+        }
+        const gImg = item.querySelector('img');
+        if (gImg) {
+          const mark = () => gImg.classList.add('loaded');
+          if (gImg.complete && gImg.naturalWidth > 0) mark();
+          else { gImg.addEventListener('load', mark); gImg.addEventListener('error', mark); }
         }
         grid.appendChild(item);
       } else {
@@ -788,6 +902,7 @@ async function downloadSelectedMonths() {
 // ===== lightbox =====
 function openLightbox(p) {
   currentPhoto = p;
+  resetPhotoZoom(false); // instant reset — no animation on open
   const img = lightboxImg;
   // reset the fade state — image hidden until it loads
   img.classList.remove('loaded');
@@ -798,10 +913,12 @@ function openLightbox(p) {
   img.alt = p.id;
   lightboxCaption.textContent = p.caption || `${monthLabel(p.month)} · ${fileNameFromId(p.id)}`;
   lightbox.style.display = 'flex';
-  // force reflow so the transition plays
-  void lightbox.offsetWidth;
-  lightbox.classList.add('open');
   document.body.style.overflow = 'hidden';
+  // double-rAF so the browser paints the hidden initial state first,
+  // then the open class triggers the fade+scale transition
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => lightbox.classList.add('open'));
+  });
 }
 function closeLightbox() {
   lightbox.classList.remove('open');
