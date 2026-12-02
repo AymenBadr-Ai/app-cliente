@@ -25,15 +25,61 @@
   };
   const monthLabel = (m) => MONTH_LABELS[m] || m;
 
-  function setSync(state, text) {
+  const GITHUB_URL = 'https://aymenbadr-ai.github.io/app-cliente';
+  const PAGE_URL = GITHUB_URL + '/layout/sync-status.json';
+  const LIVE_LAYOUT_URL = GITHUB_URL + '/layout/layout.json';
+  let lastLiveSyncAt = null;
+
+  function showGitHubSync(status, text) {
     if (!syncBadge) return;
-    if (state === 'idle') { syncBadge.hidden = true; syncBadge.className = 'sync-badge'; return; }
+    if (status === 'idle') { syncBadge.hidden = true; syncBadge.className = 'sync-badge'; return; }
     syncBadge.hidden = false;
-    syncBadge.className = 'sync-badge ' + state;
-    syncText.textContent = text || (state === 'syncing' ? 'Sync…' : state === 'ok' ? 'Synchro ✓' : 'Erreur sync');
-    if (state === 'ok' || state === 'error') {
-      setTimeout(() => { setSync('idle'); }, 2600);
-    }
+    syncBadge.className = 'sync-badge ' + status;
+    syncText.textContent = text || (status === 'syncing' ? 'Synchro GitHub…'
+      : status === 'done' ? 'Synchro GitHub ✓'
+      : status === 'error' ? 'Erreur synchro' : 'Synchro GitHub…');
+  }
+
+  async function refreshGridFromLiveLayout() {
+    try {
+      const r = await fetch(LIVE_LAYOUT_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const live = await r.json();
+      if (live && typeof live === 'object') {
+        for (const [m, layout] of Object.entries(live)) {
+          if (state.data[m] && Array.isArray(layout)) {
+            state.data[m].layout = layout.map(id => {
+              const ids = new Set((state.data[m].photos || []).map(p => p.id));
+              return (id && ids.has(id)) ? id : null;
+            });
+          }
+        }
+        renderGrid();
+        log('Grille mise à jour depuis GitHub ✓');
+      }
+    } catch (e) { /* offline */ }
+  }
+
+  async function pollGitHubSync() {
+    try {
+      const r = await fetch(PAGE_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const s = await r.json();
+      if (!s || !s.status) return;
+      const ageMs = Date.now() - new Date(s.at).getTime();
+      if (isNaN(ageMs) || ageMs > 120000) { showGitHubSync('idle'); return; }
+      if (s.status === 'syncing') {
+        showGitHubSync('syncing');
+      } else if (s.status === 'done') {
+        showGitHubSync('ok');
+        if (lastLiveSyncAt !== s.at) {
+          lastLiveSyncAt = s.at;
+          refreshGridFromLiveLayout();
+        }
+      } else if (s.status === 'error') {
+        showGitHubSync('error');
+      }
+    } catch (e) { /* offline */ }
   }
 
   function log(line) {
@@ -173,15 +219,14 @@
   }
 
   function saveLayout(payload) {
-    setSync('syncing');
     fetch('/api/layout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ layout: payload }),
     }).then(r => r.json()).then(res => {
-      if (res.git_ok) { setSync('ok'); log('Ordre sauvegardé + poussé ✓'); }
-      else { setSync('error'); log((res.git_log || ['Push: échec']).join(' · ')); }
-    }).catch(() => { setSync('error'); log('Erreur sauvegarde ordre'); });
+      if (res.git_ok) log('Ordre sauvegardé + poussé ✓');
+      else log((res.git_log || ['Push: échec']).join(' · '));
+    }).catch(() => log('Erreur sauvegarde ordre'));
   }
 
   async function deletePhoto(pid) {
@@ -276,7 +321,6 @@
 ${n} photo(s) + l'ordre — tout sera effacé définitivement. 
 
 Appuyer sur OK pour supprimer.`)) return;
-    setSync('syncing');
     log(`Suppression du mois ${label}…`);
     const r = await fetch('/api/delete-month', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -285,13 +329,11 @@ Appuyer sur OK pour supprimer.`)) return;
     const d = await r.json();
     if (r.ok) {
       log(`Mois ${label} supprimé ✓ (${d.git_ok ? 'poussé ✓' : 'push — voir journal'})`);
-      setSync(d.git_ok ? 'ok' : 'error');
       currentMonth = null;
       await fetchMonths();
       if (currentMonth === null && state.months.length) { currentMonth = state.months[0]; monthSelect.value = currentMonth; }
       renderGrid();
     } else {
-      setSync('error');
       log(`Erreur: ${d.error || 'inconnu'}`);
     }
   });
@@ -305,15 +347,12 @@ Appuyer sur OK pour supprimer.`)) return;
   });
 
   $('pushBtn').addEventListener('click', async () => {
-    setSync('syncing');
     log('Push GitHub…');
     try {
       const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const d = await r.json();
       (d.git_log || []).forEach(l => log(l));
-      setSync(d.git_ok ? 'ok' : 'error');
     } catch (e) {
-      setSync('error');
       log('Erreur push: ' + e.message);
     }
   });
@@ -324,5 +363,7 @@ Appuyer sur OK pour supprimer.`)) return;
   });
 
   /* ---------- boot ---------- */
+  pollGitHubSync();
+  setInterval(pollGitHubSync, 6000);
   fetchMonths();
 })();

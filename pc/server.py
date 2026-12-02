@@ -24,7 +24,7 @@ import subprocess
 import sys
 import webbrowser
 import threading
-from datetime import date
+from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, unquote
@@ -55,6 +55,17 @@ def load_config():
             return json.load(f)
     except Exception:
         return {}
+
+
+def write_sync_status(status, by="pc"):
+    """Write layout/sync-status.json — the shared GitHub state for both apps."""
+    try:
+        LAYOUT_DIR.mkdir(parents=True, exist_ok=True)
+        payload = {"status": status, "at": datetime.now(timezone.utc).isoformat(), "by": by}
+        with open(LAYOUT_DIR / "sync-status.json", "w", encoding="utf-8") as f:
+            json.dump(payload, f)
+    except Exception:
+        pass
 
 
 def list_months():
@@ -135,6 +146,7 @@ def git_commit_push(message=None):
         return True, ["Rien à pousser (rien de changé)"]
     logs.append("git status  →  " + "; ".join(lines[:10]))
 
+    write_sync_status("done", by="pc")
     git_run(["add", "photos/", "layout/", "photos.json", "photos.js"])
     msg = message or f"pc app: {date.today().isoformat()} maj photos/layout/manifest"
     rc, out = git_run(["commit", "-m", msg])
@@ -147,7 +159,11 @@ def git_commit_push(message=None):
     if rc == 0:
         logs.append("push ✓ — GitHub mis à jour")
         return True, logs
-    # No remote configured (GitHub is the LAST step, per Aymen) — report honestly
+    # push failed — mark GitHub state 'error' honestly
+    write_sync_status("error", by="pc")
+    git_run(["add", "layout/sync-status.json"])
+    git_run(["commit", "-m", "sync: error"])
+    git_run(["push"])
     logs.append(f"push : {out.strip() or 'aucun remote configuré (GitHub = dernière étape)'}")
     return False, logs
 

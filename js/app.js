@@ -330,13 +330,14 @@ function validateManageMode() {
   }
   render();
   showSync('Synchro GitHub…');
-  pushLayout().then(() => {
-    showSync('Synchro ✓');
-    setTimeout(hideSync, 2500);
-  }).catch(() => {
-    showSync('Erreur synchro');
-    setTimeout(hideSync, 4000);
-  });
+  pushSyncStatus('syncing').then(() => pushLayout())
+    .then(() => pushSyncStatus('done'))
+    .then(() => { showSync('Synchro GitHub ✓'); setTimeout(hideSync, 2500); })
+    .catch(() => {
+      pushSyncStatus('error').catch(() => {});
+      showSync('Erreur synchro');
+      setTimeout(hideSync, 4000);
+    });
 }
 
 
@@ -374,6 +375,38 @@ async function pushLayout() {
     body: JSON.stringify(putBody),
   });
   if (!res.ok) throw new Error(`push failed: ${res.status}`);
+}
+
+// push shared GitHub sync-status file (inside layout/, PAT-scoped)
+async function pushSyncStatus(status) {
+  const cfg = getConfig();
+  if (!cfg.owner || !cfg.repo || !cfg.token) return;
+  const path = 'layout/sync-status.json';
+  const base = 'https://api.github.com';
+  const headers = {
+    'Authorization': `Bearer ${cfg.token}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  const getRes = await fetch(`${base}/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, { headers });
+  let sha = null;
+  if (getRes.ok) {
+    const data = await getRes.json();
+    sha = data.sha || null;
+  }
+  const payload = { status, at: new Date().toISOString(), by: 'client' };
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
+  const putBody = {
+    message: `sync: ${status} (${new Date().toISOString().slice(0, 10)})`,
+    content,
+  };
+  if (sha) putBody.sha = sha;
+  const res = await fetch(`${base}/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, {
+    method: 'PUT',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(putBody),
+  });
+  if (!res.ok) throw new Error(`sync-status push failed: ${res.status}`);
 }
 
 function showSync(text) {
@@ -492,22 +525,48 @@ function updateStateFromCheckboxes() {
   render();
 }
 
-// ===== sync-status polling (PC app pushes this) =====
+// ===== sync-status polling (shared GitHub file — the honest GitHub state) =====
+let lastSyncDoneAt = null;
+async function refreshFromRemote() {
+  if (manageMode) return;   // don't stomp staged manage-mode changes
+  try {
+    const r = await fetch(`layout/layout.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (r.ok) {
+      const remoteLayout = await r.json();
+      state.repoLayout = remoteLayout || {};
+    }
+    const r2 = await fetch('photos.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r2.ok) {
+      const remotePhotos = await r2.json();
+      if (Array.isArray(remotePhotos) && remotePhotos.length) state.photos = remotePhotos;
+    }
+    render();
+  } catch (e) { /* offline */ }
+}
+
 async function pollSyncStatus() {
   try {
-    const r = await fetch(`sync-status.json?t=${Date.now()}`, { cache: 'no-store' });
+    const r = await fetch(`layout/sync-status.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return;
     const s = await r.json();
-    if (s && s.status === 'syncing') {
-      showSync('Synchro GitHub…');
-    } else if (s && s.status === 'done') {
-      if (syncBadge.hidden) return;
-      showSync('Synchro ✓');
-      setTimeout(hideSync, 2500);
-    } else {
-      // idle — only hide if we don't know of an own-push in flight
+    if (!s || !s.status) return;
+    const ageMs = Date.now() - new Date(s.at).getTime();
+    if (isNaN(ageMs) || ageMs > 120000) {
+      // stale/absent — hide unless we're mid own-push
       const ownPush = document.body.classList.contains('syncing');
       if (!ownPush) hideSync();
+      return;
+    }
+    if (s.status === 'syncing') {
+      showSync('Synchro GitHub…');
+    } else if (s.status === 'done') {
+      showSync('Synchro GitHub ✓');
+      if (lastSyncDoneAt !== s.at) {
+        lastSyncDoneAt = s.at;
+        refreshFromRemote();
+      }
+    } else if (s.status === 'error') {
+      showSync('Erreur synchro');
     }
   } catch (e) { /* offline */ }
 }
@@ -621,7 +680,7 @@ function init() {
   }
 
   pollSyncStatus();
-  setInterval(pollSyncStatus, 12000);
+  setInterval(pollSyncStatus, 6000);
 
   monthFilterMenu.hidden = true;
   downloadMenu.hidden = true;
