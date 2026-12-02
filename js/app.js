@@ -814,6 +814,8 @@ function init() {
       window.location.reload();
     });
     navigator.serviceWorker.register('service-worker.js').then((reg) => {
+      // check for a new SW right away on load, not only on foreground
+      reg.update().catch(() => {});
       // background timers are frozen by the browser — check for a new SW
       // the moment the user brings the app back to the foreground
       document.addEventListener('visibilitychange', () => {

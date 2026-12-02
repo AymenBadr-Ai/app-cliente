@@ -2,7 +2,7 @@
    photos.json and selected.json are network-first (always fresh),
    everything else is cache-first. */
 
-const CACHE = 'mansori-v16';
+const CACHE = 'mansori-v17';
 const SHELL = [
   './',
   './index.html',
@@ -31,7 +31,11 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (url.pathname.endsWith('photos.js') || url.pathname.endsWith('selected.js') || url.pathname.endsWith('photos.json') || url.pathname.endsWith('selected.json') || url.pathname.endsWith('layout.json') || url.pathname.endsWith('sync-status.json')) {
+  const path = url.pathname.toLowerCase();
+  const freshFiles = ['/index.html', '/css/style.css', '/js/app.js',
+                      '/photos.js', '/selected.js', '/photos.json',
+                      '/selected.json', '/layout.json', '/sync-status.json'];
+  if (freshFiles.some((f) => path.endsWith(f)) || path.endsWith('/')) {
     e.respondWith(
       fetch(e.request).then((res) => {
         const copy = res.clone();
