@@ -1,6 +1,6 @@
 {
   "owner": "AymenBadr-Ai",
   "repo": "app-cliente",
-  "token_expires": "2027-06-06",
+  "token_expires": "2027-06-03",
   "token_note": "Mets la date d'expiration du token fine-grained (YYYY-MM-DD). Le bouton Régénérer s'affiche J-7."
 }
