@@ -15,7 +15,7 @@
 
   let state = { months: [], data: {}, token: null };
   let currentMonth = null;
-  let workingLayout = null; // staged layout for currentMonth — not saved until « Sauvegarder »
+  let selectedSlot = null; // slot number 1..15
 
   const MONTH_LABELS = {
     '2026-09': 'Sept 2026', '2026-10': 'Oct 2026', '2026-11': 'Nov 2026',
@@ -59,22 +59,7 @@
     if (months.length) {
       if (!currentMonth || !months.includes(currentMonth)) currentMonth = months[0];
       monthSelect.value = currentMonth;
-      monthSelect.onchange = () => {
-        if (workingLayout) {
-          const before = state.data[currentMonth]?.layout || [];
-          const changed = workingLayout.join('|') !== before.join('|');
-          if (changed) {
-            const ok = confirm('Sauvegarder les modifications non enregistrées ?\n(Annuler = les abandonner)');
-            if (ok) {
-              saveLayout({ [currentMonth]: workingLayout.slice() });
-              if (state.data[currentMonth]) state.data[currentMonth].layout = workingLayout.slice();
-            }
-          }
-          workingLayout = null;
-        }
-        currentMonth = monthSelect.value;
-        renderGrid();
-      };
+      monthSelect.onchange = () => { currentMonth = monthSelect.value; selectedSlot = null; renderGrid(); };
     } else {
       currentMonth = null;
     }
@@ -93,21 +78,14 @@
     }
   }
 
-  function stagedLayout() {
-    if (workingLayout) return workingLayout;
-    const d = state.data[currentMonth];
-    return d ? d.layout.slice(0, 15) : [];
-  }
-
   function renderGrid() {
     grid.innerHTML = '';
     const data = state.data[currentMonth];
     if (!data) { grid.innerHTML = '<p style="color:#98A0AC">Aucun mois — clique sur « Nouveau mois »</p>'; return; }
 
-    // 5 rows × 3 cols — slot 1 bottom-right, numbering right-to-left, bottom-to-top
-    const layout = stagedLayout();
+    // 5 rows × 3 cols, slot 1 bottom-left … slot 15 top-right
     const cells = new Array(15).fill(null);
-    layout.forEach((pid, i) => { cells[i] = pid; });
+    data.layout.forEach((pid, i) => { cells[i] = pid; });
 
     for (let n = 1; n <= 15; n++) {
       const pos = gridPosition(n);
@@ -121,12 +99,16 @@
       if (pid) {
         const photo = data.photos.find(p => p.id === pid);
         cell.innerHTML = `
-          <img src="/api/photos/${currentMonth}/${photo?.name || ''}" alt="${photo?.name || ''}">
+          <img src="/api/photos/${currentMonth}/${photo?.name || ''}" draggable="true" alt="${photo?.name || ''}">
           <span class="slot-num">${n}</span>
           <button class="slot-delete" title="Supprimer" aria-label="Supprimer photo ${n}">✕</button>`;
-        cell.dataset.photoId = pid;
-        attachDrag(cell, pid, n);
-
+        const img = cell.querySelector('img');
+        img.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('text/plain', String(n));
+          e.dataTransfer.effectAllowed = 'move';
+          cell.classList.add('dragging');
+        });
+        img.addEventListener('dragend', () => cell.classList.remove('dragging'));
         cell.querySelector('.slot-delete').addEventListener('click', (e) => {
           e.stopPropagation();
           if (confirm(`Supprimer ${photo?.name || pid} du mois ${monthLabel(currentMonth)} ?\nLa photo sera supprimée du disque.`)) {
@@ -137,92 +119,44 @@
         cell.innerHTML = `<span class="slot-num">${n}</span>`;
       }
 
+      // click-to-move (tap-swap on desktop, mirrors mobile behavior)
+      cell.addEventListener('click', () => {
+        if (!selectedSlot) {
+          if (pid) { selectedSlot = n; cell.classList.add('selected'); log(`Slot ${n} sélectionné — clique maintenant sur un emplacement`); }
+          return;
+        }
+        if (selectedSlot === n) { selectedSlot = null; renderGrid(); return; }
+        swapSlots(selectedSlot, n);
+        selectedSlot = null;
+        renderGrid();
+      });
+
+      // drag & drop
+      cell.addEventListener('dragover', (e) => { e.preventDefault(); cell.classList.add('drop-target'); });
+      cell.addEventListener('dragleave', () => cell.classList.remove('drop-target'));
+      cell.addEventListener('drop', (e) => {
+        e.preventDefault();
+        cell.classList.remove('drop-target');
+        const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
+        if (!isNaN(from) && from !== n) swapSlots(from, n);
+        renderGrid();
+      });
+
       grid.appendChild(cell);
     }
   }
 
-  function attachDrag(cell, photoId, slot) {
-    let ghost = null;
-    let moved = false;
-    let targetEl = null;
-    let startX = 0, startY = 0;
-
-    const clearTargets = () => grid.querySelectorAll('.drop-target').forEach(el => el.classList.remove('drop-target'));
-
-    const onDown = (e) => {
-      if (e.button !== undefined && e.button !== 0) return;
-      e.preventDefault();
-      startX = e.clientX; startY = e.clientY;
-      moved = false; targetEl = null; ghost = null;
-      try { cell.setPointerCapture(e.pointerId); } catch (_) {}
-    };
-
-    const onMove = (e) => {
-      const dx = e.clientX - startX, dy = e.clientY - startY;
-      if (!moved && Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-      moved = true;
-      if (!ghost) {
-        const rect = cell.getBoundingClientRect();
-        ghost = cell.cloneNode(true);
-        ghost.className = 'drag-ghost';
-        ghost.style.width = rect.width + 'px';
-        ghost.style.height = rect.height + 'px';
-        ghost.style.left = rect.left + 'px';
-        ghost.style.top = rect.top + 'px';
-        ghost.style.position = 'fixed';
-        ghost.style.zIndex = '1000';
-        ghost.style.pointerEvents = 'none';
-        document.body.appendChild(ghost);
-        cell.classList.add('dragging');
-      }
-      ghost.style.transform = `translate(${dx}px, ${dy}px) scale(1.05)`;
-      clearTargets();
-      const el = document.elementFromPoint(e.clientX, e.clientY);
-      const t = el ? el.closest('.slot') : null;
-      if (t && t !== cell) {
-        t.classList.add('drop-target');
-        targetEl = t;
-      } else {
-        targetEl = null;
-      }
-    };
-
-    const onUp = () => {
-      const g = ghost;
-      ghost = null;
-      if (g) g.remove();
-      cell.classList.remove('dragging');
-      clearTargets();
-      const target = targetEl;
-      targetEl = null;
-      if (g && target) {
-        const targetSlot = Number(target.dataset.slot);
-        const targetPid = target.dataset.photoId || null;
-        if (targetSlot !== slot) {
-          swapSlotsInWorking(slot, targetSlot);
-        } else {
-          renderGrid();
-        }
-      }
-    };
-
-    cell.addEventListener('pointerdown', onDown);
-    cell.addEventListener('pointermove', onMove);
-    cell.addEventListener('pointerup', onUp);
-    cell.addEventListener('pointercancel', onUp);
-  }
-
-  function swapSlotsInWorking(fromSlot, toSlot) {
-    const layout = stagedLayout().slice();
-    while (layout.length < 15) layout.push(null);
+  function swapSlots(fromSlot, toSlot) {
+    const data = state.data[currentMonth];
+    if (!data) return;
+    const layout = data.layout.slice();
     const tmp = layout[fromSlot - 1];
     layout[fromSlot - 1] = layout[toSlot - 1];
     layout[toSlot - 1] = tmp;
-    workingLayout = layout;
-    renderGrid();
-    log(`Slot ${fromSlot} ⇄ slot ${toSlot}`);
+    data.layout = layout;
+    saveLayout({ [currentMonth]: layout });
+    log(`Échange slot ${fromSlot} ⇄ slot ${toSlot}`);
   }
-
 
   function saveLayout(payload) {
     fetch('/api/layout', {
@@ -245,7 +179,6 @@
     const d = await r.json();
     log(`${photo?.name || pid} supprimé`);
     if (d.git_ok) log('Suppression poussée ✓');
-    workingLayout = null; // server layout refreshed — drop any staged changes
     await fetchMonths();
   }
 
@@ -322,14 +255,9 @@
 
   $('saveLayoutBtn').addEventListener('click', () => {
     if (!currentMonth) return;
-    const layout = stagedLayout();
-    if (!layout || !layout.length) return;
-    // optimistic local state — the server merges into layout/layout.json
-    if (!state.data[currentMonth]) state.data[currentMonth] = { layout: layout.slice(), photos: [] };
-    state.data[currentMonth].layout = layout.slice();
+    const layout = state.data[currentMonth]?.layout;
+    if (!layout) return;
     saveLayout({ [currentMonth]: layout });
-    workingLayout = null;
-    renderGrid();
     log('Ordre courant poussé');
   });
 
