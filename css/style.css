@@ -376,11 +376,13 @@ img { -webkit-touch-callout: none; }
 .btn-pill.dl-go:disabled { opacity: 0.5; cursor: default; }
 
 /* sync badge in topbar */
-.sync-badge { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #F5B731; background: rgba(245,183,49,0.1); border: 1px solid rgba(245,183,49,0.35); padding: 6px 12px; border-radius: 999px; }
+.sync-badge { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.14); color: #5BF58A; flex-shrink: 0; }
 .sync-badge[hidden] { display: none; }
-.sync-spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(245,183,49,0.3); border-top-color: #F5B731; animation: syncSpin 0.8s linear infinite; flex-shrink: 0; }
-@keyframes syncSpin { to { transform: rotate(360deg); } }
-
+.sync-badge.sync-progress { color: #F5B731; }
+.sync-badge.sync-progress .sync-ring { animation: sync-spin 0.8s linear infinite; }
+.sync-badge.sync-done { color: #5BF58A; }
+.sync-badge.sync-error { color: #FF5B5B; border-color: rgba(255,91,91,0.45); }
+@keyframes sync-spin { to { transform: rotate(360deg); } }
 /* lightbox download button (shown in the opened image) */
 .lightbox-dl {
   position: absolute; top: -44px; right: 0; z-index: 3;

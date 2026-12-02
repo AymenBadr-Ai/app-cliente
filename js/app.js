@@ -33,7 +33,6 @@ const manageBar = document.getElementById('manageBar');
 const downloadBtn = document.getElementById('downloadBtn');
 const downloadMenu = document.getElementById('downloadMenu');
 const syncBadge = document.getElementById('syncBadge');
-const syncText = document.getElementById('syncText');
 
 
 const CAROUSEL_ICON = `<svg xmlns="http://www.w3.org/2000/svg" aria-label="Carrousel" fill="currentColor" height="20" role="img" viewBox="0 0 48 48" width="20"><title>Carrousel</title><path d="M34.8 29.7V11c0-2.9-2.3-5.2-5.2-5.2H11c-2.9 0-5.2 2.3-5.2 5.2v18.7c0 2.9 2.3 5.2 5.2 5.2h18.7c2.8-.1 5.1-2.4 5.1-5.2zM39.2 15v16.1c0 4.5-3.7 8.2-8.2 8.2H14.9c-.6 0-.9.7-.5 1.1 1 1.1 2.4 1.8 4.1 1.8h13.4c5.7 0 10.3-4.6 10.3-10.3V18.5c0-1.6-.7-3.1-1.8-4.1-.5-.4-1.2 0-1.2.6z"/></svg>`;
@@ -387,17 +386,17 @@ function validateManageMode() {
   // of showing a fake green ✓ (push happens via the desktop PC app, not the phone)
   const cfg = getConfig();
   if (!cfg.token) {
-    showSync(window.I18N.t('pushViaPc'));
+    showSync('done');
     setTimeout(hideSync, 3500);
     return;
   }
-  showSync(window.I18N.t('syncGitHub'));
+  showSync('progress');
   pushSyncStatus('syncing').then(() => pushLayout())
     .then(() => pushSyncStatus('done'))
     .then(() => {
       state.justValidated = false;
       saveFresh(false);
-      showSync(window.I18N.t('syncDone'));
+      showSync('done');
       setTimeout(() => {
         hideSync();
         // full refresh — the repo layout (≡ what the phone just staged) becomes truth
@@ -406,7 +405,7 @@ function validateManageMode() {
     })
     .catch(() => {
       pushSyncStatus('error').catch(() => {});
-      showSync(window.I18N.t('syncError'));
+      showSync('error');
       setTimeout(hideSync, 4000);
     });
 }
@@ -480,13 +479,14 @@ async function pushSyncStatus(status) {
   if (!res.ok) throw new Error(`sync-status push failed: ${res.status}`);
 }
 
-function showSync(text) {
-  syncText.textContent = text;
+function showSync(kind) {
   syncBadge.hidden = false;
+  syncBadge.className = 'sync-badge sync-' + kind;
   document.body.classList.add('syncing');
 }
 function hideSync() {
   syncBadge.hidden = true;
+  syncBadge.className = 'sync-badge';
   document.body.classList.remove('syncing');
 }
 
@@ -626,7 +626,7 @@ async function pollGitHubInstant() {
     if (lastLayoutSha === data.sha) return;
     lastLayoutSha = data.sha;
     if (manageMode) return;
-    showSync(window.I18N.t('syncGitHub'));
+    showSync('progress');
     try {
       const content = data.content ? decodeURIComponent(escape(atob(data.content.replace(/\s+/g, '')))) : null;
       if (content) {
@@ -635,7 +635,7 @@ async function pollGitHubInstant() {
         render();
       }
     } catch (e) { /* parse */ }
-    setTimeout(() => { showSync(window.I18N.t('syncDone')); setTimeout(hideSync, 3000); }, 1800);
+    setTimeout(() => { showSync('done'); setTimeout(hideSync, 3000); }, 1800);
   } catch (e) { /* offline */ }
 }
 
@@ -690,11 +690,11 @@ async function pollSyncStatus() {
       return;
     }
     if (s.status === 'syncing') {
-      showSync(window.I18N.t('syncGitHub'));
+      showSync('progress');
     } else if (s.status === 'done') {
       if (lastSyncDoneAt !== s.at) {
         lastSyncDoneAt = s.at;
-        showSync(window.I18N.t('syncDone'));
+        showSync('done');
         setTimeout(hideSync, 4000);
         refreshFromRemote();
       } else {
@@ -703,7 +703,7 @@ async function pollSyncStatus() {
         if (!ownPush) hideSync();
       }
     } else if (s.status === 'error') {
-      showSync(window.I18N.t('syncError'));
+      showSync('error');
       setTimeout(hideSync, 6000);
     }
   } catch (e) { /* offline */ }
