@@ -274,7 +274,8 @@ img { -webkit-touch-callout: none; }
   background: #14171B;
 }
 .grid-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.grid-item svg {
+/* carousel badge icon only — upload button + drag handle use their own styles */
+.grid-item .grid-badge svg {
   position: absolute; top: 5px; right: 5px;
   width: 17px; height: 17px;
   color: #fff; opacity: 0.95; pointer-events: none;
@@ -419,9 +420,13 @@ body.manage-mode .grid-item:not(.manage) { opacity: 0.95; }
 }
 .manage-bar[hidden] { display: none; }
 .manage-hint { flex: 1 1 100%; text-align: center; font-size: 12px; color: #98A0AC; margin: 0 0 2px; }
-.manage-cancel { border-color: rgba(255,255,255,0.22); color: #C9CFD8; }
+.manage-cancel { border-color: #F5B731; background: #F5B731; color: #0A0C0E; font-weight: 700; }
 .manage-validate { border-color: #F5B731; background: #F5B731; color: #0A0C0E; font-weight: 700; }
-.manage-validate:hover { background: #FFD166; }
+.manage-cancel:hover, .manage-validate:hover { background: #FFD166; }
+.manage-bar .manage-cancel, .manage-bar .manage-validate {
+  flex: 1; height: 46px; padding: 0 16px; font-size: 15px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+}
 body.manage-mode { padding-bottom: 92px; }
 
 /* settings panel (Aymen, hidden — 4 taps on username) */
@@ -467,9 +472,9 @@ body.manage-mode { padding-bottom: 92px; }
   width: 30px; height: 30px;
   display: flex; align-items: center; justify-content: center;
   background: rgba(10, 12, 14, 0.82);
-  border: 1.5px solid rgba(91, 245, 138, 0.65);
+  border: 1.5px solid rgba(245, 183, 49, 0.65);
   border-radius: 9px;
-  color: #5BF58A;
+  color: #F5B731;
   font-size: 16px; line-height: 1;
   cursor: pointer;
   touch-action: none;
@@ -477,14 +482,15 @@ body.manage-mode { padding-bottom: 92px; }
   -webkit-touch-callout: none;
   z-index: 6;
 }
-.upload-btn:active { background: rgba(91, 245, 138, 0.3); color: #fff; }
+.upload-btn:active { background: rgba(245, 183, 49, 0.35); color: #fff; }
 .slot-empty.manage .upload-btn {
-  top: 6px; bottom: auto;
-  width: 34px; height: 34px;
-  border-radius: 10px;
-  background: rgba(91, 245, 138, 0.18);
+  /* identical to the filled-cell upload button: same position, size, style */
+  top: auto; bottom: 6px; right: 6px;
+  width: 30px; height: 30px;
+  border-radius: 9px;
+  background: rgba(10, 12, 14, 0.82);
 }
-.slot-empty.manage .upload-btn:active { background: rgba(91, 245, 138, 0.4); color: #fff; }
+.slot-empty.manage .upload-btn:active { background: rgba(245, 183, 49, 0.35); color: #fff; }
 .grid-item.dragging { opacity: 0.35; }
 .drag-ghost {
   position: fixed;
