@@ -563,6 +563,37 @@ function updateStateFromCheckboxes() {
 
 // ===== sync-status polling (shared GitHub file — the honest GitHub state) =====
 let lastSyncDoneAt = null;
+let lastLayoutSha = null;
+
+// instant GitHub detection — poll the API every 4s (not Pages, which lags ~1min)
+async function pollGitHubInstant() {
+  const cfg = getConfig();
+  if (!cfg.owner || !cfg.repo || !cfg.token) return;
+  try {
+    const headers = {
+      'Authorization': `Bearer ${cfg.token}`,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    };
+    const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/layout/layout.json`, { headers, cache: 'no-store' });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (!data || !data.sha) return;
+    if (lastLayoutSha && lastLayoutSha === data.sha) return;
+    lastLayoutSha = data.sha;
+    if (manageMode) return;
+    showSync('Synchro GitHub…');
+    try {
+      const content = data.content ? decodeURIComponent(escape(atob(data.content.replace(/\s+/g, '')))) : null;
+      if (content) {
+        const remoteLayout = JSON.parse(content);
+        state.repoLayout = remoteLayout || {};
+        render();
+      }
+    } catch (e) { /* parse */ }
+    setTimeout(() => { showSync('Synchro GitHub ✓'); setTimeout(hideSync, 3000); }, 1800);
+  } catch (e) { /* offline */ }
+}
 
 // independent grid refresh — the remote layout is the source of truth
 async function pollLayout() {
@@ -736,6 +767,8 @@ function init() {
     navigator.serviceWorker.register('service-worker.js').catch(() => {});
   }
 
+  pollGitHubInstant();
+  setInterval(pollGitHubInstant, 4000);
   pollSyncStatus();
   setInterval(pollSyncStatus, 6000);
   pollLayout();
