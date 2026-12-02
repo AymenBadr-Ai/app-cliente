@@ -84,15 +84,15 @@ function defaultLayoutFor(photos) {
 }
 
 function effectiveLayout(month, photos) {
-  const local = state.localLayout[month];
-  if (Array.isArray(local) && local.length === 15) {
-    const ids = new Set(photos.map(p => p.id));
-    return local.map(id => (id && ids.has(id)) ? id : null);
-  }
   const repo = state.repoLayout[month];
   if (Array.isArray(repo) && repo.length === 15) {
     const ids = new Set(photos.map(p => p.id));
     return repo.map(id => (id && ids.has(id)) ? id : null);
+  }
+  const local = state.localLayout[month];
+  if (Array.isArray(local) && local.length === 15) {
+    const ids = new Set(photos.map(p => p.id));
+    return local.map(id => (id && ids.has(id)) ? id : null);
   }
   return defaultLayoutFor(photos);
 }
@@ -563,6 +563,20 @@ function updateStateFromCheckboxes() {
 
 // ===== sync-status polling (shared GitHub file — the honest GitHub state) =====
 let lastSyncDoneAt = null;
+
+// independent grid refresh — the remote layout is the source of truth
+async function pollLayout() {
+  if (manageMode) return;
+  try {
+    const r = await fetch(`layout/layout.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const remoteLayout = await r.json();
+    const changed = JSON.stringify(state.repoLayout) !== JSON.stringify(remoteLayout);
+    state.repoLayout = remoteLayout || {};
+    if (changed) render();
+  } catch (e) { /* offline */ }
+}
+
 async function refreshFromRemote() {
   if (manageMode) return;   // don't stomp staged manage-mode changes
   try {
@@ -570,6 +584,11 @@ async function refreshFromRemote() {
     if (r.ok) {
       const remoteLayout = await r.json();
       state.repoLayout = remoteLayout || {};
+      // if local matches remote → drop the local override (remote is truth)
+      if (JSON.stringify(state.localLayout) === JSON.stringify(remoteLayout)) {
+        state.localLayout = {};
+        saveLayoutLocal({});
+      }
     }
     const r2 = await fetch('photos.json?t=' + Date.now(), { cache: 'no-store' });
     if (r2.ok) {
@@ -719,6 +738,8 @@ function init() {
 
   pollSyncStatus();
   setInterval(pollSyncStatus, 6000);
+  pollLayout();
+  setInterval(pollLayout, 15000);
 
   monthFilterMenu.hidden = true;
   downloadMenu.hidden = true;
